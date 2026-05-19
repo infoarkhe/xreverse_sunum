@@ -1,0 +1,4316 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X-Reverse — PCB Tersine Mühendislik Pipeline</title>
+  <style>
+    /* Lokal fontlar — offline çalışsın, sunumda internet yokmuş gibi davran */
+    /* Bebas Neue 400 */
+    @font-face {
+      font-family: 'Bebas Neue';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('assets/fonts/bebas-neue-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'Bebas Neue';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('assets/fonts/bebas-neue-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    /* DM Sans 300/400/500/600/700 — Google variable font, hepsi aynı woff2'yi paylaşır */
+    @font-face {
+      font-family: 'DM Sans';
+      font-style: normal;
+      font-weight: 300 700;
+      font-display: swap;
+      src: url('assets/fonts/dm-sans-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'DM Sans';
+      font-style: normal;
+      font-weight: 300 700;
+      font-display: swap;
+      src: url('assets/fonts/dm-sans-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --white: #ffffff;
+      --black: #0a0a0a;
+      --gray-50: #fafafa;
+      --gray-100: #f5f5f5;
+      --gray-200: #e8e8e8;
+      --gray-300: #d0d0d0;
+      --gray-400: #999;
+      --gray-600: #555;
+      --gray-700: #333;
+      --accent: #00b4d8;
+      --accent-dark: #0077a8;
+      --accent-soft: rgba(0, 180, 216, 0.08);
+      --red: #e63946;
+      --green: #2ecc71;
+      --yellow: #f4b400;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #FFFFFF;
+      font-family: var(--font-body);
+      overflow: hidden;
+      color: var(--gray-700);
+    }
+
+    /* ── SLIDE CONTAINER ── */
+    #deck {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* ===========================================================
+       SLAYT 1 — KAPAK
+       =========================================================== */
+    #slide-kapak {
+      background: #FFFFFF;
+    }
+
+    .kapak-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .kapak-line {
+      width: 100%;
+      height: 3px;
+      background: var(--accent);
+      margin: 18px 0 16px;
+    }
+
+    .kapak-sub {
+      font-family: var(--font-body);
+      font-size: clamp(14px, 2vw, 24px);
+      font-weight: 300;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--gray-400);
+      margin-top: 4px;
+    }
+
+    .kapak-product {
+      font-family: var(--font-display);
+      font-size: min(11vw, 14vh);
+      letter-spacing: 0.12em;
+      color: var(--black);
+      line-height: 0.9;
+    }
+
+    .kapak-version {
+      font-family: var(--font-body);
+      font-size: clamp(22px, 2.8vw, 36px);
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      color: var(--accent);
+      margin-top: 18px;
+    }
+
+    .kapak-logo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 60vh;
+      height: 60vh;
+      opacity: 0.08;
+      animation: kapak-spin 60s linear infinite;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    @keyframes kapak-spin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    /* ===========================================================
+       SLAYT 2 — PROBLEM (3-card layout)
+       =========================================================== */
+    #slide-problem {
+      padding: 7vh 12vw 9vh !important;
+      justify-content: center;
+    }
+
+    .problem-label {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.8vw, 50px);
+      letter-spacing: 0.4em;
+      color: var(--accent);
+      text-align: left;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .problem-headline {
+      font-family: var(--font-body);
+      font-size: clamp(32px, 4.2vw, 52px);
+      font-weight: 300;
+      line-height: 1.3;
+      color: var(--gray-700);
+      width: 100%;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .problem-headline-big {
+      font-family: var(--font-display);
+      font-size: clamp(60px, 8.5vw, 120px);
+      line-height: 0.95;
+      color: var(--black);
+      width: 100%;
+      margin-bottom: 48px;
+      text-align: left;
+    }
+
+    .problem-headline-big span {
+      color: var(--accent);
+    }
+
+    .problem-items {
+      display: flex;
+      gap: 36px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .problem-item {
+      flex: 1;
+      padding: 32px 28px;
+      border: 1.5px solid var(--gray-200);
+      border-top: 4px solid var(--black);
+    }
+
+    .problem-item .num {
+      font-family: var(--font-display);
+      font-size: clamp(44px, 4.5vw, 64px);
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+
+    .problem-item .title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.2vw, 42px);
+      color: var(--black);
+      margin-bottom: 16px;
+      letter-spacing: 0.05em;
+      line-height: 1.05;
+    }
+
+    .problem-item .desc {
+      font-size: clamp(20px, 2vw, 28px);
+      color: var(--gray-700);
+      line-height: 1.55;
+    }
+
+    /* ===========================================================
+       SLAYT 3 — ÇÖZÜM VİZYONU (intro shell + arka plan video)
+       =========================================================== */
+    /* Arka plan video — bekamak intro-scene tarzı (full-bleed, faded, blurred) */
+    #slide-cozum {
+      overflow: hidden;
+    }
+
+    /* Çözüm slaytındayken sağ üstteki dönen logoyu gizle — shell içinde zaten var */
+    body:has(#slide-cozum.active) #corner-logo {
+      opacity: 0 !important;
+    }
+
+    .cozum-bg-video {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(1.08);
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      opacity: 0.18;
+      filter: blur(3px) grayscale(35%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .intro-shell {
+      position: relative;
+      max-width: 58vw;
+      padding: 58px 68px;
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+      z-index: 2;
+    }
+
+    .intro-shell::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 6px;
+      background: var(--accent);
+    }
+
+    .intro-shell::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 40%;
+      height: 2px;
+      background: var(--black);
+    }
+
+    .intro-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+      margin-bottom: 36px;
+    }
+
+    .intro-badge {
+      font-family: var(--font-display);
+      font-size: clamp(40px, 5vw, 80px);
+      letter-spacing: 0.1em;
+      color: var(--black);
+      line-height: 1;
+    }
+
+    .intro-badge .slash {
+      color: var(--accent);
+      margin-right: 4px;
+    }
+
+    .intro-logo-spin {
+      width: clamp(70px, 7vw, 110px);
+      height: clamp(70px, 7vw, 110px);
+      animation: corner-spin 60s linear infinite;
+      flex-shrink: 0;
+      transform-origin: 50% 50%;
+      display: block;
+    }
+
+    .intro-text {
+      font-family: var(--font-body);
+      font-size: clamp(26px, 3vw, 42px);
+      font-weight: 300;
+      line-height: 1.5;
+      color: var(--gray-700);
+    }
+
+    .intro-text .accent {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ===========================================================
+       SLAYT 4 — SUNUM YOL HARİTASI (6 aşama kartı)
+       =========================================================== */
+    .roadmap-slide {
+      padding: 6vh 6vw;
+      justify-content: flex-start;
+    }
+
+    .roadmap-header {
+      width: 100%;
+      margin-bottom: 4vh;
+    }
+
+    .scene-label {
+      font-family: var(--font-display);
+      font-size: clamp(46px, 7vw, 86px);
+      letter-spacing: 0.12em;
+      color: var(--gray-700);
+      line-height: 1;
+    }
+
+    .scene-label-sub {
+      font-family: var(--font-body);
+      font-size: clamp(16px, 1.8vw, 22px);
+      font-weight: 300;
+      color: var(--gray-400);
+      letter-spacing: 0.15em;
+      margin-top: 8px;
+      text-transform: uppercase;
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+      width: 100%;
+    }
+
+    .roadmap-step {
+      padding: 22px 18px;
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-top: 4px solid var(--accent);
+      position: relative;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .roadmap-step.final {
+      border-top-color: var(--black);
+      background: var(--gray-50);
+    }
+
+    .roadmap-step .step-num {
+      font-family: var(--font-display);
+      font-size: 56px;
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .roadmap-step.final .step-num {
+      color: var(--black);
+    }
+
+    .roadmap-step .step-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--black);
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .roadmap-step .step-desc {
+      font-size: 13px;
+      color: var(--gray-600);
+      line-height: 1.45;
+    }
+
+    /* ===========================================================
+       SLAYT 5 — PIPELINE AKIŞI (5 ana adım + 1 devam eden çalışma)
+       =========================================================== */
+    .pipeline-slide {
+      padding: 6vh 5vw;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .pipeline-slide .roadmap-header {
+      text-align: center;
+    }
+
+    .pipeline-flow {
+      width: 100%;
+      max-width: 1600px;
+      margin: 3vh auto 0;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 0;
+    }
+
+    .pipeline-box {
+      flex: 1;
+      padding: 36px 22px;
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 240px;
+    }
+
+    .pipeline-box.kritik-box {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      border-width: 2px;
+    }
+
+    .pipeline-box.final-box {
+      background: var(--black);
+      color: var(--white);
+      border-color: var(--black);
+    }
+
+    .pipeline-box .pipeline-num {
+      font-family: var(--font-display);
+      font-size: clamp(48px, 5vw, 72px);
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    .pipeline-box .pipeline-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 2.8vw, 40px);
+      letter-spacing: 0.06em;
+      line-height: 1.15;
+      color: var(--black);
+      margin-bottom: 14px;
+    }
+
+    .pipeline-box.final-box .pipeline-title {
+      color: var(--white);
+    }
+
+    .pipeline-box .pipeline-desc {
+      font-size: clamp(15px, 1.5vw, 20px);
+      color: var(--gray-600);
+      line-height: 1.45;
+    }
+
+    .pipeline-box.final-box .pipeline-desc {
+      color: var(--gray-300);
+    }
+
+    .pipeline-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      flex-shrink: 0;
+      color: var(--accent);
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* Devam eden çalışma — pipeline'ın altında ayrı, kesik kenarlı kart */
+    .pipeline-ongoing {
+      margin: 4vh auto 0;
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      align-items: stretch;
+      border: 2px dashed var(--gray-400);
+      background: repeating-linear-gradient(
+        45deg,
+        var(--gray-50),
+        var(--gray-50) 12px,
+        var(--white) 12px,
+        var(--white) 24px
+      );
+    }
+
+    .pipeline-ongoing-label {
+      flex-shrink: 0;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      background: var(--gray-700);
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: clamp(16px, 1.5vw, 22px);
+      letter-spacing: 0.3em;
+      padding: 18px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pipeline-ongoing .pipeline-box {
+      flex: 1;
+      background: transparent;
+      border: none;
+      min-height: auto;
+      padding: 34px 40px;
+      text-align: left;
+      align-items: flex-start;
+    }
+
+    .pipeline-ongoing .pipeline-num {
+      font-size: clamp(52px, 5vw, 76px);
+      color: var(--gray-400);
+      margin-bottom: 10px;
+    }
+
+    .pipeline-ongoing .pipeline-title {
+      font-size: clamp(32px, 3vw, 44px);
+      color: var(--gray-700);
+      margin-bottom: 10px;
+    }
+
+    .pipeline-ongoing .pipeline-desc {
+      font-size: clamp(18px, 1.8vw, 26px);
+      color: var(--gray-500);
+      line-height: 1.5;
+    }
+
+    .pipeline-legend {
+      margin: 3.5vh auto 0;
+      display: flex;
+      gap: 36px;
+      justify-content: center;
+      flex-wrap: wrap;
+      font-size: clamp(14px, 1.3vw, 18px);
+      color: var(--gray-600);
+    }
+
+    .pipeline-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pipeline-legend-dot {
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid var(--gray-300);
+    }
+
+    .pipeline-legend-dot.kritik  { background: var(--accent-soft); border-color: var(--accent); }
+    .pipeline-legend-dot.final   { background: var(--black); border-color: var(--black); }
+    .pipeline-legend-dot.ongoing { border-style: dashed; border-color: var(--gray-400); background: transparent; }
+
+    /* ===========================================================
+       SLAYT 6 — NİHAİ HEDEF (4 ürün kartı)
+       =========================================================== */
+    .goal-slide {
+      padding: 5vh 6vw;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .goal-slide .roadmap-header {
+      text-align: center;
+    }
+
+    .goal-quad {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      width: 100%;
+      max-width: 1500px;
+      margin: 3vh auto 0;
+    }
+
+    .goal-card {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      padding: 40px 38px;
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      border-left: 6px solid var(--accent);
+      min-height: 230px;
+    }
+
+    .goal-card .goal-icon {
+      width: clamp(90px, 9vw, 130px);
+      height: clamp(90px, 9vw, 130px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: clamp(44px, 4.5vw, 64px);
+      background: var(--accent);
+      color: var(--white);
+      flex-shrink: 0;
+    }
+
+    .goal-card .goal-content {
+      flex: 1;
+    }
+
+    .goal-card .goal-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 2.8vw, 40px);
+      letter-spacing: 0.05em;
+      color: var(--black);
+      margin-bottom: 12px;
+      line-height: 1.1;
+    }
+
+    .goal-card .goal-desc {
+      font-size: clamp(17px, 1.7vw, 24px);
+      color: var(--gray-700);
+      line-height: 1.5;
+    }
+
+    /* ===========================================================
+       AŞAMA SLAYTLARI — Ortak Layout (HEDEF / DENEDİKLER / SON NOKTA)
+       =========================================================== */
+    .stage-slide {
+      padding: 6vh 6vw;
+      justify-content: flex-start;
+    }
+
+    .stage-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 3vh;
+    }
+
+    .stage-header-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-marker {
+      font-family: var(--font-display);
+      font-size: clamp(16px, 1.5vw, 20px);
+      letter-spacing: 0.4em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .stage-title {
+      font-family: var(--font-display);
+      font-size: clamp(46px, 6.5vw, 80px);
+      letter-spacing: 0.06em;
+      line-height: 0.95;
+      color: var(--black);
+    }
+
+    .stage-title .accent {
+      color: var(--accent);
+    }
+
+    .stage-mode {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.5vw, 32px);
+      letter-spacing: 0.25em;
+      padding: 8px 22px;
+      color: var(--white);
+      background: var(--black);
+    }
+
+    .stage-mode.hedef { background: var(--accent); }
+    .stage-mode.son { background: var(--black); }
+    .stage-mode.denedikler { background: var(--gray-700); }
+
+    /* ── HEDEF içeriği ── */
+    .hedef-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 50px;
+      width: 100%;
+      align-items: center;
+    }
+
+    .hedef-text {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hedef-quote {
+      font-family: var(--font-body);
+      font-size: clamp(22px, 2.6vw, 36px);
+      font-weight: 300;
+      line-height: 1.35;
+      color: var(--gray-700);
+      border-left: 4px solid var(--accent);
+      padding-left: 24px;
+    }
+
+    .hedef-quote .accent {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .hedef-why {
+      font-size: clamp(15px, 1.6vw, 18px);
+      color: var(--gray-600);
+      line-height: 1.6;
+    }
+
+    .hedef-why .strong {
+      color: var(--black);
+      font-weight: 600;
+    }
+
+    /* ── DENEDİKLER tablosu ── */
+    .denedikler-body {
+      width: 100%;
+    }
+
+    .denedikler-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(17px, 1.6vw, 23px);
+    }
+
+    .denedikler-table thead th {
+      font-family: var(--font-display);
+      font-size: clamp(16px, 1.5vw, 22px);
+      letter-spacing: 0.14em;
+      padding: 14px 6px;
+      text-align: left;
+      background: var(--gray-100);
+      color: var(--gray-700);
+      border-bottom: 2px solid var(--black);
+    }
+
+    .denedikler-table tbody td {
+      padding: 12px 6px;
+      border-bottom: 1px solid var(--gray-200);
+      color: var(--gray-700);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+
+    .denedikler-table tbody tr.winner {
+      background: var(--accent-soft);
+    }
+
+    .denedikler-table tbody tr.winner td:first-child {
+      font-weight: 600;
+      color: var(--accent-dark);
+    }
+
+    .denedikler-table tbody tr.abandoned td {
+      color: var(--gray-400);
+      text-decoration: line-through;
+    }
+
+    .denedikler-table tbody tr.abandoned td:last-child {
+      text-decoration: none;
+      color: var(--red);
+      font-style: italic;
+    }
+
+    .denedikler-table .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.2vw, 17px);
+      letter-spacing: 0.1em;
+      background: var(--gray-200);
+      color: var(--gray-700);
+      white-space: nowrap;
+    }
+
+    .denedikler-table .tag.winner { background: var(--accent); color: var(--white); }
+    .denedikler-table .tag.fail { background: var(--red); color: var(--white); }
+    .denedikler-table .tag.partial { background: var(--yellow); color: var(--black); }
+
+    /* ── SON NOKTA layout ── */
+    .son-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      width: 100%;
+    }
+
+    .son-body.single { grid-template-columns: 1fr; }
+
+    .son-content {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .son-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3vw, 40px);
+      color: var(--black);
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+    }
+
+    .son-title .accent { color: var(--accent); }
+
+    .son-features {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .son-features li {
+      position: relative;
+      padding-left: 28px;
+      font-size: clamp(15px, 1.55vw, 19px);
+      color: var(--gray-700);
+      line-height: 1.5;
+    }
+
+    .son-features li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.55em;
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+    }
+
+    .son-features li b { color: var(--black); }
+
+    .son-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .son-stat {
+      padding: 16px 18px;
+      background: var(--gray-50);
+      border-left: 3px solid var(--accent);
+    }
+
+    .son-stat .stat-num {
+      font-family: var(--font-display);
+      font-size: 32px;
+      color: var(--accent-dark);
+      line-height: 1;
+    }
+
+    .son-stat .stat-label {
+      font-size: 12px;
+      color: var(--gray-600);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* ===========================================================
+       SLAYT 6 — A1 KATMAN HEDEF (büyük sol metin + dikey ortalı)
+       =========================================================== */
+    .katman-hedef-slide .hedef-body {
+      align-items: center;
+    }
+    .katman-hedef-slide .hedef-text {
+      align-self: center;
+      gap: 28px;
+    }
+    .katman-hedef-slide .hedef-quote {
+      font-size: clamp(36px, 4vw, 56px);
+      line-height: 1.2;
+    }
+    .katman-hedef-slide .hedef-why {
+      font-size: clamp(23px, 2.4vw, 32px);
+      line-height: 1.45;
+    }
+    .katman-concept-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      width: 100%;
+      max-height: 82vh;
+      gap: 14px;
+    }
+    .katman-concept-card img {
+      max-width: 100%;
+      max-height: 72vh;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .katman-concept-caption {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.8vw, 26px);
+      letter-spacing: 0.14em;
+      color: var(--gray-700);
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .katman-concept-caption .accent { color: var(--accent-dark); }
+
+    /* ===========================================================
+       SLAYT 8 — A1 ÖN/ARKA KATMAN (sol grafik + sağ 2 thumb)
+       =========================================================== */
+    .on-arka-slide {
+      padding: 4vh 4vw;
+      justify-content: center;
+    }
+    .on-arka-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+    .on-arka-left {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 78vh;
+    }
+    .on-arka-left img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .on-arka-right {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-height: 78vh;
+    }
+    .on-arka-thumb {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-height: 0;
+    }
+    .on-arka-thumb img {
+      max-width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+    }
+    .on-arka-thumb-label {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.5vw, 22px);
+      letter-spacing: 0.14em;
+      color: var(--gray-700);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+    .on-arka-thumb-label .accent { color: var(--accent-dark); }
+
+    /* Çapraz konum vurgusu — üst sağa hafif kayık, alt sola hafif kayık */
+    .on-arka-thumb.top { align-self: flex-end; max-width: 95%; }
+    .on-arka-thumb.bot { align-self: flex-start; max-width: 95%; }
+
+    /* ===========================================================
+       SLAYT 7 — A1 DİELEKTRİK KATMAN (tek görsel)
+       =========================================================== */
+    .dielektrik-slide {
+      padding: 4vh 4vw;
+      justify-content: center;
+    }
+    .dielektrik-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .dielektrik-body img {
+      max-width: 100%;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+      border: 2px solid var(--gray-200);
+    }
+
+    /* ===========================================================
+       SLAYT 9 — A2 KÖŞE+PT HEDEF (büyük metin + sağ tarafta şema)
+       =========================================================== */
+    .kose-pt-hedef-slide .hedef-quote {
+      font-size: clamp(36px, 4vw, 58px);
+      line-height: 1.25;
+    }
+    .kose-pt-hedef-slide .hedef-why {
+      font-size: clamp(24px, 2.6vw, 36px);
+      line-height: 1.5;
+    }
+    .kose-pt-hedef-slide .hedef-text {
+      gap: 32px;
+    }
+
+    /* Sağ panel — veri akış şeması */
+    .kose-pt-schema {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .schema-stage {
+      background: var(--white);
+      border: 2px solid var(--gray-200);
+      padding: 24px 28px;
+      position: relative;
+    }
+    .schema-stage.in  { border-left: 8px solid var(--gray-400); }
+    .schema-stage.mid { border-left: 8px solid var(--accent); background: var(--accent-soft); }
+    .schema-stage.out { border-left: 8px solid var(--black); }
+
+    .schema-tag {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.4vw, 20px);
+      letter-spacing: 0.25em;
+      color: var(--gray-400);
+      margin-bottom: 6px;
+    }
+    .schema-stage.mid .schema-tag { color: var(--accent-dark); }
+    .schema-stage.out .schema-tag { color: var(--black); }
+
+    .schema-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3vw, 42px);
+      letter-spacing: 0.04em;
+      color: var(--black);
+      line-height: 1.1;
+    }
+
+    .schema-meta {
+      font-size: clamp(20px, 2vw, 28px);
+      color: var(--gray-700);
+      line-height: 1.45;
+      margin-top: 12px;
+    }
+    .schema-meta b { color: var(--accent-dark); }
+    .schema-sub {
+      color: var(--gray-400);
+      font-size: 0.78em;
+    }
+
+    .schema-steps {
+      margin-top: 12px;
+      padding-left: 26px;
+      font-size: clamp(18px, 1.85vw, 26px);
+      color: var(--gray-700);
+      line-height: 1.6;
+    }
+    .schema-steps li::marker { color: var(--accent); }
+    .schema-steps b { color: var(--accent-dark); }
+
+    .schema-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 4px 0;
+    }
+    .schema-arrow {
+      color: var(--accent);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .schema-arrow-label {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(16px, 1.6vw, 22px);
+      color: var(--gray-700);
+      letter-spacing: 0.04em;
+    }
+    .schema-arrow-label b { color: var(--accent-dark); }
+
+    /* ===========================================================
+       AŞAMA 2 — OTOMATİK TESPİT AKIŞI (DISPLAY / RAM)
+       13s loop animasyon: 3s büyük görsel + 10s 5'li süreç grid'i
+       =========================================================== */
+    .auto-detect-slide {
+      padding: 4vh 4vw 4vh;
+      justify-content: flex-start;
+    }
+
+    .ad-loop {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      margin-top: 2vh;
+    }
+    .ad-state-a, .ad-state-b {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation-duration: 13s;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    .ad-state-a { animation-name: ad-fade-a; }
+    .ad-state-b { animation-name: ad-fade-b; }
+
+    @keyframes ad-fade-a {
+      0%   { opacity: 1; }
+      21%  { opacity: 1; }
+      24%  { opacity: 0; }
+      97%  { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes ad-fade-b {
+      0%   { opacity: 0; }
+      21%  { opacity: 0; }
+      24%  { opacity: 1; }
+      97%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .ad-state-a img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* 5-cell grid: 3 üstte, 2 alt (yatay olarak ortalı)
+       6-sütun trick: her hücre 2 sütun kaplar, alt sıra cols 2-5 (cols 1 ve 6 boş) */
+    .proc-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: 1fr 1fr;
+      grid-template-areas:
+        "a1 a1 a2 a2 a3 a3"
+        ".  a4 a4 a5 a5 . ";
+      gap: 18px;
+      width: 100%;
+      height: 100%;
+    }
+    .proc-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 14px;
+      min-height: 0;
+    }
+    .proc-cell:nth-child(1) { grid-area: a1; }
+    .proc-cell:nth-child(2) { grid-area: a2; }
+    .proc-cell:nth-child(3) { grid-area: a3; }
+    .proc-cell:nth-child(4) { grid-area: a4; }
+    .proc-cell:nth-child(5) { grid-area: a5; }
+
+    .proc-cell img {
+      width: 100%;
+      flex: 1;
+      object-fit: contain;
+      min-height: 0;
+      display: block;
+      background: var(--gray-50);
+    }
+    .proc-label {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.2vw, 34px);
+      color: var(--black);
+      letter-spacing: 0.08em;
+      text-align: center;
+      margin-top: 12px;
+      line-height: 1.15;
+      flex-shrink: 0;
+    }
+    .proc-label .accent { color: var(--accent-dark); }
+    .proc-label .step-num {
+      display: inline-block;
+      color: var(--accent);
+      font-weight: bold;
+      margin-right: 8px;
+    }
+
+    /* Sol-alt köşede loop göstergesi */
+    .ad-loop-badge {
+      position: absolute;
+      left: 0;
+      bottom: -28px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--gray-400);
+      letter-spacing: 0.2em;
+    }
+    .ad-loop-badge::before {
+      content: '◉ ';
+      color: var(--accent);
+    }
+
+    /* Manuel HUD fallback slaytı */
+    .manuel-hud-slide {
+      padding: 5vh 4vw;
+      justify-content: center;
+      align-items: center;
+    }
+    .manuel-hud-slide .hud-image-wrap {
+      width: 100%;
+      max-width: 1500px;
+      margin: 2vh auto 0;
+    }
+    .manuel-hud-slide .hud-image-wrap img {
+      width: 100%;
+      max-height: 65vh;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Son Nokta sağ tarafı — direkt warped crop kartları */
+    .warped-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 8px;
+    }
+    .warped-card img {
+      width: 100%;
+      display: block;
+      background: var(--gray-50);
+    }
+    .warped-card .warped-label {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--gray-700);
+      letter-spacing: 0.08em;
+      margin-top: 8px;
+      text-align: center;
+    }
+    .warped-card .warped-label .accent { color: var(--accent-dark); }
+
+    /* ===========================================================
+       SLAYT 15 — A3 VIA HEDEF (büyük sol metin + sağ indeks + JSON)
+       =========================================================== */
+    .via-hedef-slide .hedef-body {
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+    .via-hedef-slide .hedef-text {
+      gap: 28px;
+      align-self: center;     /* sol metin dikey ortalı */
+    }
+    .via-hedef-slide .hedef-quote {
+      font-size: clamp(34px, 3.8vw, 54px);
+      line-height: 1.25;
+    }
+    .via-hedef-slide .hedef-why {
+      font-size: clamp(22px, 2.4vw, 32px);
+      line-height: 1.5;
+    }
+
+    .via-hedef-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-height: 80vh;       /* slayttan taşmasın */
+      align-self: center;
+    }
+
+    .via-map-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 8px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .via-map-card img {
+      width: 100%;
+      max-height: 50vh;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+    }
+    .via-map-caption {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.8vw, 26px);
+      color: var(--accent-dark);
+      letter-spacing: 0.18em;
+      margin-top: 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .via-json-card {
+      background: var(--black);
+      color: var(--white);
+      padding: 14px 18px;
+      border-left: 4px solid var(--accent);
+      flex-shrink: 0;
+    }
+    .via-json-card .json-header {
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.3vw, 18px);
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .via-json-card .json-body {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(14px, 1.4vw, 18px);
+      line-height: 1.45;
+      color: #d8d8d8;
+      margin: 0;
+      white-space: pre;
+    }
+    .via-json-card .json-comment {
+      color: #888;
+    }
+
+    /* ===========================================================
+       SLAYT 16 — A3 VIA DENEDİKLERİMİZ (tablo dikey ortalı)
+       =========================================================== */
+    .via-denedikler-slide {
+      justify-content: center;
+    }
+
+    /* ===========================================================
+       SLAYT 26 — A6 KALİBRASYON SETUP (Dataset üstte + araç altta)
+       =========================================================== */
+    .kalib-setup-slide {
+      padding: 4vh 6vw;
+      justify-content: center;
+    }
+    .kalib-setup-body {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      justify-content: center;
+    }
+    .kalib-setup-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-height: 0;
+    }
+    .kalib-setup-card.top {
+      border-top: 5px solid var(--accent);
+    }
+    .kalib-setup-card.bot {
+      border-top: 5px solid var(--accent-dark);
+      flex: 1;
+    }
+    .kalib-setup-tag {
+      font-family: var(--font-display);
+      font-size: clamp(16px, 1.6vw, 24px);
+      letter-spacing: 0.2em;
+      color: var(--gray-700);
+      flex-shrink: 0;
+    }
+    .kalib-setup-tag .accent { color: var(--accent-dark); }
+    .kalib-setup-card.top img {
+      max-width: 100%;
+      max-height: 18vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .kalib-setup-card.bot img {
+      max-width: 100%;
+      max-height: 50vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ===========================================================
+       SLAYT 27 — A6 KALİBRASYON NON-LINEAR ÖZET
+       =========================================================== */
+    .kalibrasyon-summary-slide {
+      padding: 5vh 5vw;
+      justify-content: center;
+    }
+    .kal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 3vh;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      justify-content: center;
+    }
+    .kal-quote {
+      font-family: var(--font-body);
+      font-size: clamp(26px, 2.8vw, 40px);
+      font-weight: 300;
+      line-height: 1.3;
+      color: var(--gray-700);
+      border-left: 5px solid var(--accent);
+      padding-left: 24px;
+      text-align: left;
+    }
+    .kal-quote .accent { color: var(--accent); font-weight: 600; }
+
+    .kal-compare {
+      display: grid;
+      grid-template-columns: 1fr 70px 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .kal-card {
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .kal-card.teori {
+      background: var(--gray-50);
+      border-left: 5px solid var(--gray-400);
+    }
+    .kal-card.pratik {
+      background: var(--accent-soft);
+      border-left: 5px solid var(--accent);
+    }
+    .kal-card-tag {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.8vw, 26px);
+      letter-spacing: 0.2em;
+      color: var(--gray-700);
+    }
+    .kal-card.pratik .kal-card-tag { color: var(--accent-dark); }
+    .kal-eq {
+      font-family: 'Times New Roman', serif;
+      font-size: clamp(22px, 2.4vw, 32px);
+      color: var(--black);
+      background: var(--white);
+      padding: 8px 14px;
+    }
+    .kal-eq i { font-style: italic; }
+    .kal-eq .poly {
+      font-family: 'Courier New', monospace;
+      font-size: 0.7em;
+      color: var(--accent-dark);
+      margin-left: 8px;
+    }
+    .kal-card-text {
+      font-size: clamp(16px, 1.7vw, 22px);
+      color: var(--gray-700);
+      line-height: 1.5;
+    }
+    .kal-card-text b { color: var(--black); }
+    .kal-card-result {
+      font-size: clamp(16px, 1.7vw, 22px);
+      padding: 8px 12px;
+      font-weight: 600;
+      margin-top: auto;
+    }
+    .kal-card-result.fail {
+      background: rgba(211, 74, 74, 0.12);
+      color: var(--red, #b54040);
+    }
+    .kal-card-result.success {
+      background: rgba(0, 180, 216, 0.15);
+      color: var(--accent-dark);
+    }
+    .kal-arrow-mid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: clamp(50px, 5vw, 80px);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Alt — devam eden çözüm */
+    .kal-solution {
+      background: var(--white);
+      border: 2px solid var(--gray-200);
+      border-top: 5px solid var(--accent);
+      padding: 18px 24px;
+    }
+    .kal-sol-header {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.9vw, 26px);
+      letter-spacing: 0.12em;
+      color: var(--black);
+      margin-bottom: 12px;
+    }
+    .kal-sol-header .accent { color: var(--accent-dark); }
+    .kal-sol-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 24px;
+      font-size: clamp(15px, 1.55vw, 21px);
+      color: var(--gray-700);
+      line-height: 1.45;
+    }
+    .kal-sol-grid b { color: var(--accent-dark); }
+
+    /* ===========================================================
+       SLAYT 25 — A5 4-CONNECTIVITY VIA TAKİBİ (sol JSON + ok + 2x3 kolaj)
+       =========================================================== */
+    .via-trace-slide {
+      padding: 4vh 4vw;
+      justify-content: center;
+    }
+    .via-trace-body {
+      display: grid;
+      grid-template-columns: 0.85fr 80px 2fr;
+      gap: 14px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+
+    /* Sol: via #631 kart */
+    .via-id-card {
+      background: var(--white);
+      border: 2px solid var(--gray-200);
+      border-left: 6px solid var(--accent);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-self: center;
+    }
+    .via-id-tag {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.9vw, 26px);
+      letter-spacing: 0.14em;
+      color: var(--black);
+    }
+    .via-id-tag .accent { color: var(--accent-dark); }
+    .via-id-meta {
+      font-size: clamp(12px, 1.2vw, 16px);
+      color: var(--gray-400);
+      letter-spacing: 0.08em;
+      font-style: italic;
+    }
+    .via-id-json {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(13px, 1.3vw, 18px);
+      background: var(--black);
+      color: #d8d8d8;
+      padding: 12px 14px;
+      margin: 0;
+      line-height: 1.45;
+      white-space: pre;
+    }
+    .via-id-summary {
+      font-size: clamp(14px, 1.4vw, 19px);
+      color: var(--gray-700);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .via-id-summary b { color: var(--black); margin-right: 4px; }
+
+    /* Orta: ok */
+    .via-trace-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      align-self: center;
+    }
+    .via-trace-arrow .arrow-glyph {
+      color: var(--accent);
+      font-size: clamp(40px, 4vw, 60px);
+      font-weight: 700;
+      line-height: 1;
+    }
+    .via-trace-arrow .arrow-label {
+      font-family: var(--font-display);
+      font-size: clamp(10px, 1vw, 13px);
+      letter-spacing: 0.16em;
+      color: var(--gray-700);
+      text-align: center;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      max-height: 24vh;
+    }
+    .via-trace-arrow .arrow-label .accent { color: var(--accent-dark); }
+
+    /* Sağ: 2x3 kolaj */
+    .via-trace-collage {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+      max-height: 78vh;
+      align-self: center;
+    }
+    .collage-cell {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 0;
+    }
+    .collage-cell img {
+      max-width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+    }
+    .collage-label {
+      font-family: var(--font-display);
+      font-size: clamp(11px, 1.1vw, 16px);
+      letter-spacing: 0.1em;
+      color: var(--gray-700);
+      margin-top: 4px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .collage-label .lyr-num {
+      color: var(--accent);
+      font-weight: bold;
+      margin-right: 4px;
+    }
+
+    /* ===========================================================
+       SLAYT 24 — A5 BAĞLANTI HEDEF (büyük sol metin + sağda araç görseli)
+       =========================================================== */
+    .baglanti-hedef-slide .hedef-body {
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+    }
+    .baglanti-hedef-slide .hedef-text {
+      align-self: center;
+      justify-self: center;
+      gap: 22px;
+      max-height: 78vh;
+    }
+    .baglanti-hedef-slide .baglanti-tool-card {
+      align-self: center;
+      justify-self: center;
+      max-height: 78vh;
+    }
+    .baglanti-hedef-slide .hedef-quote {
+      font-size: clamp(32px, 3.6vw, 50px);
+      line-height: 1.25;
+    }
+    .baglanti-hedef-slide .hedef-why {
+      font-size: clamp(20px, 2.1vw, 28px);
+      line-height: 1.5;
+    }
+
+    .baglanti-info-box {
+      background: var(--accent-soft);
+      border-left: 5px solid var(--accent);
+      padding: 18px 22px;
+      font-size: clamp(18px, 1.9vw, 25px);
+      color: var(--gray-700);
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .baglanti-info-box b { color: var(--accent-dark); }
+
+    .baglanti-statuses {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: clamp(18px, 1.9vw, 26px);
+      color: var(--gray-700);
+    }
+    .status-row { line-height: 1.4; }
+    .status-arrow {
+      color: var(--accent);
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .status-onayli { color: var(--green, #1f9e54); }
+    .status-plane  { color: var(--yellow, #d4a017); }
+    .status-acik   { color: var(--red, #d34a4a); }
+
+    /* Sağ panel: 4-conn tool kartı */
+    .baglanti-tool-card {
+      background: var(--white);
+      border: 2px solid var(--gray-200);
+      border-top: 6px solid var(--accent);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      align-self: center;
+    }
+    .baglanti-tool-tag {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.5vw, 22px);
+      letter-spacing: 0.18em;
+      color: var(--black);
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .baglanti-tool-tag .accent { color: var(--accent-dark); }
+    .baglanti-tool-card img {
+      max-width: 100%;
+      max-height: 50vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+    }
+    .baglanti-tool-caption {
+      font-family: var(--font-body);
+      font-size: clamp(14px, 1.4vw, 19px);
+      color: var(--gray-600);
+      text-align: center;
+      line-height: 1.45;
+      padding-top: 8px;
+      border-top: 1px solid var(--gray-200);
+      flex-shrink: 0;
+      width: 100%;
+    }
+
+    /* ===========================================================
+       SLAYT 23 — A4 LİTERATÜRE KATKIMIZ (2 kart yan yana — paper + mail)
+       =========================================================== */
+    .literature-slide {
+      padding: 5vh 4vw;
+      justify-content: center;
+    }
+    .literature-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+    }
+    .literature-card {
+      background: var(--white);
+      border: 2px solid var(--gray-200);
+      border-top: 6px solid var(--accent);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+    .literature-card.mail-card {
+      border-top-color: var(--accent-dark);
+    }
+    .literature-tag {
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.4vw, 19px);
+      letter-spacing: 0.24em;
+      color: var(--accent-dark);
+      flex-shrink: 0;
+    }
+    .literature-card.mail-card .literature-tag {
+      color: var(--black);
+    }
+    .literature-card img {
+      max-width: 100%;
+      max-height: 56vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      margin: auto;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+    }
+    .literature-note {
+      font-family: var(--font-body);
+      font-size: clamp(15px, 1.5vw, 22px);
+      color: var(--gray-700);
+      line-height: 1.5;
+      text-align: center;
+      flex-shrink: 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--gray-200);
+    }
+    .literature-note .accent { color: var(--accent-dark); font-weight: 600; }
+
+    /* ===========================================================
+       SLAYT 22 — A4 SON NOKTA (büyük sol metin + sağda 2 prediction)
+       =========================================================== */
+    .a4-son-slide .son-body {
+      align-items: center;
+    }
+    .a4-son-slide .son-content {
+      gap: 24px;
+      align-self: center;     /* sol metin dikey ortalı */
+    }
+    .a4-son-slide .son-title {
+      font-size: clamp(32px, 3.6vw, 50px);
+      line-height: 1.15;
+    }
+
+    /* kayma_rate vurgusu — özgün feature kutusu */
+    .kayma-rate-box {
+      background: var(--accent-soft);
+      border: 2px solid var(--accent);
+      border-left: 6px solid var(--accent);
+      padding: 14px 18px;
+      margin: 4px 0;
+    }
+    .kayma-rate-tag {
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.3vw, 17px);
+      letter-spacing: 0.2em;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+    .kayma-rate-title {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(20px, 2vw, 28px);
+      color: var(--black);
+      margin-bottom: 8px;
+    }
+    .kayma-rate-flow {
+      font-size: clamp(15px, 1.5vw, 21px);
+      color: var(--gray-700);
+      line-height: 1.55;
+    }
+    .kayma-rate-flow .arr {
+      color: var(--accent);
+      font-weight: 700;
+      margin: 0 4px;
+    }
+    .kayma-rate-flow b { color: var(--accent-dark); }
+    .a4-son-slide .son-features {
+      gap: 18px;
+    }
+    .a4-son-slide .son-features li {
+      font-size: clamp(19px, 2vw, 27px);
+      line-height: 1.5;
+      padding-left: 34px;
+    }
+    .a4-son-slide .son-features li::before {
+      width: 14px;
+      height: 14px;
+      top: 0.55em;
+    }
+    .a4-son-slide .son-stat .stat-num {
+      font-size: clamp(38px, 4vw, 56px);
+    }
+    .a4-son-slide .son-stat .stat-label {
+      font-size: clamp(13px, 1.3vw, 18px);
+      letter-spacing: 0.1em;
+      margin-top: 6px;
+    }
+    .a4-son-slide .son-stat {
+      padding: 20px 22px;
+      border-left-width: 4px;
+    }
+
+    /* Sağ panel: 2 prediction kartı */
+    .a4-son-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-height: 78vh;
+      align-self: center;
+      justify-content: center;
+    }
+    .prediction-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 0;
+    }
+    .prediction-card img {
+      max-width: 100%;
+      max-height: 32vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+    }
+    .prediction-label {
+      font-family: var(--font-display);
+      font-size: clamp(15px, 1.5vw, 22px);
+      letter-spacing: 0.12em;
+      color: var(--gray-700);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+    .prediction-label .accent { color: var(--accent-dark); }
+
+    /* ===========================================================
+       SLAYT 21 — A4 NASIL YAPTIK? — Etiketleme aracı tek görsel
+       =========================================================== */
+    .labeling-tool-slide {
+      padding: 4vh 4vw;
+      justify-content: center;
+    }
+    .labeling-tool-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      justify-content: center;
+    }
+    .labeling-image-card {
+      background: var(--white);
+      border: 2px solid var(--gray-200);
+      padding: 10px;
+      max-width: 92%;
+      max-height: 72vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .labeling-image-card img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .labeling-caption {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.4vw, 36px);
+      letter-spacing: 0.18em;
+      color: var(--gray-700);
+      text-align: center;
+      padding: 12px 20px;
+      border-top: 3px solid var(--accent);
+      flex-shrink: 0;
+    }
+    .labeling-caption .accent { color: var(--accent-dark); }
+
+    /* ===========================================================
+       SLAYT 20 — A4 DENEDİKLERİMİZ (3 kutu dikine + ok + görsel)
+       =========================================================== */
+    .a4-denedikler-slide {
+      padding: 5vh 4vw;
+      justify-content: center;
+    }
+    .a4-method-grid {
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      gap: 18px 14px;
+      width: 100%;
+      max-height: 84vh;
+      align-items: stretch;
+    }
+    .a4-method-box {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .a4-method-box.accent-box {
+      border: 1.5px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .a4-method-title {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.2vw, 30px);
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .a4-method-title.accent-dark { color: var(--accent-dark); }
+    .a4-method-title .count {
+      color: var(--gray-400);
+      font-size: 0.7em;
+      margin-left: 4px;
+    }
+    .a4-method-list {
+      font-size: clamp(14px, 1.4vw, 18px);
+      line-height: 1.45;
+      color: var(--gray-700);
+      padding-left: 22px;
+      margin: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+    .a4-method-list li { margin-bottom: 2px; }
+    .a4-method-list b.accent { color: var(--accent); }
+    .a4-method-list b.accent-dark { color: var(--accent-dark); }
+    .a4-method-note {
+      margin-top: 8px;
+      font-size: clamp(12px, 1.2vw, 16px);
+      font-style: italic;
+      color: var(--gray-600);
+      flex-shrink: 0;
+      line-height: 1.4;
+    }
+    .a4-method-note.fail { color: var(--red); }
+    .a4-method-note.success {
+      color: var(--accent-dark);
+      font-style: normal;
+      font-weight: 600;
+    }
+    .a4-method-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: clamp(28px, 3vw, 42px);
+      font-weight: 700;
+    }
+    .a4-method-img {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .a4-method-img img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* ===========================================================
+       SLAYT 19 — A4 MISALIGNMENT HEDEF (büyük sol metin + sağda slice + formül)
+       =========================================================== */
+    .misalignment-hedef-slide .hedef-quote {
+      font-size: clamp(34px, 3.7vw, 52px);
+      line-height: 1.25;
+    }
+    .misalignment-hedef-slide .hedef-why {
+      font-size: clamp(21px, 2.3vw, 30px);
+      line-height: 1.5;
+    }
+    .misalignment-hedef-slide .hedef-text {
+      gap: 24px;
+      align-self: center;        /* sol metin dikey ortalı */
+    }
+    .misalignment-hedef-slide .hedef-body {
+      align-items: center;       /* her iki kolon dikey ortalı */
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Sağ panel: slice görsel kartı — content-sized, slayta sığar, ortalı */
+    .misalignment-right {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      align-self: center;
+      justify-content: center;
+    }
+    .slice-image-card {
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .slice-image-card img {
+      max-width: 100%;
+      max-height: 70vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+    }
+    .slice-caption {
+      margin-top: 10px;
+      flex-shrink: 0;
+    }
+    .slice-caption {
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.4vw, 19px);
+      letter-spacing: 0.1em;
+      color: var(--gray-700);
+      text-align: center;
+      margin-top: 8px;
+    }
+    .slice-caption .accent { color: var(--accent-dark); }
+
+    /* Tam formül kutusu (WP + AWV + açıklama) */
+    .formula-box {
+      background: var(--gray-50);
+      border: 2px solid var(--gray-200);
+      border-left: 5px solid var(--accent);
+      padding: 16px 22px;
+    }
+    .formula-eq-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Times New Roman', serif;
+      margin: 8px 0;
+    }
+    .formula-eq {
+      font-size: clamp(20px, 2.1vw, 28px);
+      color: var(--black);
+    }
+    .formula-eq i { font-style: italic; }
+    .eq-num {
+      font-family: 'Times New Roman', serif;
+      font-size: clamp(16px, 1.6vw, 22px);
+      color: var(--gray-400);
+    }
+    .formula-text {
+      margin-top: 10px;
+      font-family: var(--font-body);
+      font-size: clamp(14px, 1.4vw, 19px);
+      color: var(--gray-700);
+      line-height: 1.55;
+      border-top: 1px solid var(--gray-200);
+      padding-top: 8px;
+    }
+    .formula-text b { color: var(--black); }
+
+    /* Kesirli ifade (1/|WP|) */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      font-size: 0.85em;
+      margin: 0 6px;
+      line-height: 1.1;
+    }
+    .frac.big { font-size: 1em; }
+    .frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 6px 2px;
+      text-align: center;
+    }
+    .frac .den {
+      padding: 2px 6px 0;
+      text-align: center;
+    }
+
+    /* ===========================================================
+       SLAYT 18 — A3 VIA SON NOKTA (büyük sol metin + sağ metrik tablo)
+       =========================================================== */
+    .via-son-slide .son-title {
+      font-size: clamp(34px, 3.6vw, 50px);
+      line-height: 1.15;
+    }
+    .via-son-slide .son-content {
+      gap: 24px;
+    }
+    .via-son-slide .son-features {
+      gap: 18px;
+    }
+    .via-son-slide .son-features li {
+      font-size: clamp(19px, 2vw, 27px);
+      line-height: 1.5;
+      padding-left: 34px;
+    }
+    .via-son-slide .son-features li::before {
+      width: 14px;
+      height: 14px;
+      top: 0.55em;
+    }
+    .via-son-slide .son-stat .stat-num {
+      font-size: clamp(36px, 3.8vw, 54px);
+    }
+    .via-son-slide .son-stat .stat-label {
+      font-size: clamp(13px, 1.3vw, 18px);
+      letter-spacing: 0.1em;
+      margin-top: 6px;
+    }
+    .via-son-slide .son-stat {
+      padding: 18px 20px;
+      border-left-width: 4px;
+    }
+
+    /* Sağ metrik paneli */
+    .metrics-panel {
+      background: var(--white);
+      border: 2px solid var(--gray-200);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      align-self: center;
+    }
+    .metrics-header {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.8vw, 26px);
+      letter-spacing: 0.16em;
+      color: var(--black);
+      border-bottom: 2px solid var(--black);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .metrics-sub {
+      color: var(--gray-400);
+      font-size: 0.65em;
+      letter-spacing: 0.12em;
+      font-weight: normal;
+    }
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(16px, 1.7vw, 22px);
+    }
+    .metrics-table thead th {
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.4vw, 18px);
+      letter-spacing: 0.12em;
+      padding: 10px 8px;
+      text-align: center;
+      color: var(--gray-700);
+      border-bottom: 1.5px solid var(--gray-400);
+    }
+    .metrics-table thead th:first-child { text-align: left; }
+    .metrics-table tbody td {
+      padding: 12px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--gray-200);
+      color: var(--gray-700);
+      font-family: 'Courier New', monospace;
+    }
+    .metrics-table tbody td:first-child {
+      text-align: left;
+      font-family: var(--font-body);
+      font-weight: 600;
+      color: var(--black);
+    }
+    .metrics-table tbody td b {
+      color: var(--accent-dark);
+    }
+    .metrics-table tbody td.overall {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-weight: bold;
+      font-size: 1.05em;
+    }
+    .metrics-footer {
+      margin-top: 12px;
+      font-size: clamp(12px, 1.1vw, 16px);
+      color: var(--gray-400);
+      letter-spacing: 0.04em;
+      line-height: 1.4;
+    }
+
+    /* ===========================================================
+       SLAYT 17 — A3 VIA DATASET + 3 KART (üst dataset, alt 3 detection)
+       =========================================================== */
+    .via-dataset-slide {
+      padding: 4vh 4vw;
+      justify-content: flex-start;
+    }
+    .via-dataset-top {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      margin: 2vh 0 3vh;
+    }
+    .via-dataset-card {
+      width: min(82%, 1300px);
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .via-dataset-card .via-dataset-label {
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.4vw, 20px);
+      letter-spacing: 0.2em;
+      color: var(--gray-400);
+      margin-bottom: 8px;
+    }
+    .via-dataset-card .via-dataset-label .accent { color: var(--accent-dark); }
+    .via-dataset-card img {
+      width: 100%;
+      max-height: 16vh;
+      object-fit: contain;
+      display: block;
+      background: var(--gray-50);
+    }
+
+    .via-dataset-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      width: 100%;
+      flex: 0 0 auto;
+    }
+    .via-det-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      padding: 10px;
+      min-height: 40vh;       /* tüm kartlar aynı boyutta */
+    }
+    .via-det-card .via-img-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--gray-50);
+      overflow: hidden;
+    }
+    .via-det-card .via-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .via-det-label {
+      font-family: var(--font-display);
+      font-size: clamp(16px, 1.6vw, 24px);
+      color: var(--gray-700);
+      letter-spacing: 0.14em;
+      text-align: center;
+      margin-top: 10px;
+      flex-shrink: 0;
+    }
+    .via-det-label .accent { color: var(--accent-dark); }
+    .via-det-label .count {
+      display: inline-block;
+      margin-left: 6px;
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    /* Raspberry Pi 5 zero-shot rozeti — güven yaratıcı vurgu */
+    .via-det-badge {
+      margin-top: 6px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: clamp(12px, 1.2vw, 17px);
+      letter-spacing: 0.14em;
+      color: var(--white);
+      background: var(--green, #1f9e54);
+      padding: 6px 10px;
+      flex-shrink: 0;
+    }
+
+    /* ===========================================================
+       SLAYT 14 — A2 SON NOKTA (sol metin büyük, sağ görsel slayta sığar)
+       =========================================================== */
+    .kose-pt-son-slide .son-title {
+      font-size: clamp(38px, 4vw, 56px);
+      line-height: 1.1;
+    }
+    .kose-pt-son-slide .son-content {
+      gap: 24px;
+    }
+    .kose-pt-son-slide .son-features {
+      gap: 18px;
+    }
+    .kose-pt-son-slide .son-features li {
+      font-size: clamp(20px, 2.1vw, 28px);
+      line-height: 1.5;
+      padding-left: 34px;
+    }
+    .kose-pt-son-slide .son-features li::before {
+      width: 14px;
+      height: 14px;
+      top: 0.6em;
+    }
+    .kose-pt-son-slide .son-features li code {
+      font-size: 0.88em;
+      background: var(--gray-100);
+      padding: 1px 6px;
+    }
+    .kose-pt-son-slide .son-stat .stat-num {
+      font-size: clamp(40px, 4vw, 56px);
+    }
+    .kose-pt-son-slide .son-stat .stat-label {
+      font-size: clamp(14px, 1.4vw, 18px);
+      letter-spacing: 0.12em;
+      margin-top: 6px;
+    }
+    .kose-pt-son-slide .son-stat {
+      padding: 20px 22px;
+      border-left-width: 4px;
+    }
+
+    /* Sağ görsel kolonu — slayta sığar, taşmaz */
+    .kose-pt-son-slide .son-body > div:last-child {
+      max-height: 78vh;
+      overflow: hidden;
+      justify-content: center;
+    }
+    .kose-pt-son-slide .warped-card img {
+      max-height: 32vh;
+      object-fit: contain;
+    }
+    .kose-pt-son-slide .warped-card .warped-label {
+      font-size: clamp(16px, 1.5vw, 22px);
+      margin-top: 10px;
+      letter-spacing: 0.1em;
+    }
+
+    /* ===========================================================
+       PLACEHOLDER GÖRSEL ALANLARI
+       =========================================================== */
+    .placeholder-img {
+      position: relative;
+      width: 100%;
+      min-height: 260px;
+      border: 2px dashed var(--gray-300);
+      background:
+        repeating-linear-gradient(45deg,
+          var(--gray-50) 0,
+          var(--gray-50) 10px,
+          #fff 10px,
+          #fff 20px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .placeholder-img.tall { min-height: 360px; }
+    .placeholder-img.wide { min-height: 200px; }
+    .placeholder-img.compact { min-height: 180px; }
+
+    .placeholder-img.hud {
+      border-color: var(--accent);
+      background:
+        repeating-linear-gradient(45deg,
+          var(--accent-soft) 0,
+          var(--accent-soft) 10px,
+          #fff 10px,
+          #fff 20px);
+    }
+
+    .placeholder-img.tool {
+      border-color: var(--yellow);
+      background:
+        repeating-linear-gradient(45deg,
+          rgba(244, 180, 0, 0.08) 0,
+          rgba(244, 180, 0, 0.08) 10px,
+          #fff 10px,
+          #fff 20px);
+    }
+
+    .placeholder-img.algo {
+      border-color: var(--gray-400);
+    }
+
+    .placeholder-label {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 0.15em;
+      color: var(--gray-700);
+      line-height: 1.05;
+    }
+
+    .placeholder-img.hud .placeholder-label { color: var(--accent-dark); }
+    .placeholder-img.tool .placeholder-label { color: #b8860b; }
+
+    .placeholder-hint {
+      font-size: 13px;
+      color: var(--gray-600);
+      line-height: 1.4;
+      max-width: 88%;
+    }
+
+    .placeholder-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-family: var(--font-display);
+      font-size: 10px;
+      padding: 4px 10px;
+      letter-spacing: 0.2em;
+      background: var(--gray-700);
+      color: var(--white);
+    }
+
+    .placeholder-img.hud .placeholder-tag { background: var(--accent); }
+    .placeholder-img.tool .placeholder-tag { background: var(--yellow); color: var(--black); }
+
+    .placeholder-path {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: var(--gray-400);
+      margin-top: 6px;
+      background: var(--gray-50);
+      padding: 4px 10px;
+    }
+
+    .placeholder-grid {
+      display: grid;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .placeholder-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .placeholder-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .placeholder-grid.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+    /* ===========================================================
+       SLAYT 25 — GELDİĞİMİZ NOKTA
+       =========================================================== */
+    .result-slide {
+      padding: 6vh 6vw;
+      justify-content: flex-start;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      width: 100%;
+      margin-top: 3vh;
+    }
+
+    .result-card {
+      padding: 22px;
+      background: var(--white);
+      border: 1.5px solid var(--gray-200);
+      border-top: 4px solid var(--black);
+    }
+
+    .result-card .result-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      letter-spacing: 0.04em;
+      color: var(--black);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .result-card .result-title .accent { color: var(--accent); }
+
+    .result-card .result-num {
+      font-family: var(--font-display);
+      font-size: 38px;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    /* ===========================================================
+       SLAYT 26 — SAYISAL KANIT (metrik tablosu)
+       =========================================================== */
+    .metrics-slide {
+      padding: 6vh 6vw;
+      justify-content: flex-start;
+    }
+
+    .metrics-body {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 36px;
+      width: 100%;
+      margin-top: 3vh;
+    }
+
+    .compare-table {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .compare-table th {
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.1em;
+      padding: 13px 18px;
+      text-align: center;
+      color: var(--white);
+      background: var(--black);
+    }
+
+    .compare-table th:first-child {
+      background: transparent;
+      color: var(--gray-400);
+    }
+
+    .compare-table th.accent {
+      background: var(--accent);
+    }
+
+    .compare-table td {
+      font-family: var(--font-body);
+      font-size: 16px;
+      padding: 11px 18px;
+      text-align: center;
+      border-bottom: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .compare-table td:first-child {
+      text-align: left;
+      font-weight: 500;
+    }
+
+    .compare-table tr.winner-row td {
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .metrics-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .big-stat {
+      padding: 20px 24px;
+      background: var(--gray-50);
+      border-left: 5px solid var(--accent);
+    }
+
+    .big-stat .big-num {
+      font-family: var(--font-display);
+      font-size: 52px;
+      color: var(--accent-dark);
+      line-height: 1;
+    }
+
+    .big-stat .big-label {
+      font-size: 13px;
+      color: var(--gray-600);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .big-stat .big-source {
+      font-size: 11px;
+      color: var(--gray-400);
+      margin-top: 4px;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* ===========================================================
+       SLAYT 27 — TEŞEKKÜR / SONRAKİ ADIMLAR
+       =========================================================== */
+    .closing-slide {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6vw;
+    }
+
+    .closing-thanks {
+      font-family: var(--font-display);
+      font-size: clamp(60px, 10vw, 140px);
+      color: var(--black);
+      letter-spacing: 0.1em;
+      line-height: 1;
+    }
+
+    .closing-line {
+      width: 240px;
+      height: 3px;
+      background: var(--accent);
+      margin: 30px 0;
+    }
+
+    .closing-subtitle {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.5vw, 32px);
+      letter-spacing: 0.2em;
+      color: var(--gray-400);
+      margin-bottom: 30px;
+    }
+
+    .next-roadmap {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      width: 100%;
+      max-width: 1500px;
+      margin-top: 18px;
+    }
+
+    .next-step {
+      padding: 32px 30px;
+      border: 2px solid var(--gray-200);
+      border-top: 6px solid var(--accent);
+    }
+
+    .next-step .when {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 1.8vw, 26px);
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .next-step .what {
+      font-family: var(--font-display);
+      font-size: clamp(30px, 2.8vw, 42px);
+      letter-spacing: 0.04em;
+      color: var(--black);
+      margin-bottom: 16px;
+      line-height: 1.1;
+    }
+
+    .next-step .detail {
+      font-size: clamp(17px, 1.6vw, 22px);
+      color: var(--gray-700);
+      line-height: 1.5;
+    }
+
+    /* ===========================================================
+       NAVİGASYON
+       =========================================================== */
+    #nav-indicator {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      z-index: 100;
+      transition: opacity 0.3s;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gray-200);
+      transition: background 0.3s, transform 0.3s;
+      cursor: pointer;
+    }
+
+    .dot.active {
+      background: var(--accent);
+      transform: scale(1.4);
+    }
+
+    .dot.section-marker {
+      background: var(--gray-400);
+      width: 8px;
+      height: 8px;
+    }
+
+    #corner-logo {
+      position: fixed;
+      top: 24px;
+      right: 36px;
+      width: 70px;
+      height: 70px;
+      opacity: 0;
+      animation: corner-spin 60s linear infinite;
+      z-index: 100;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    #corner-logo.visible {
+      opacity: 1;
+    }
+
+    @keyframes corner-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    #slide-counter {
+      position: fixed;
+      bottom: 22px;
+      right: 36px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      color: var(--gray-400);
+      z-index: 100;
+    }
+
+    #slide-counter .current {
+      color: var(--accent);
+    }
+
+    #section-tag {
+      position: fixed;
+      top: 24px;
+      left: 36px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.25em;
+      color: var(--gray-400);
+      z-index: 100;
+    }
+
+    #section-tag .section-num {
+      color: var(--accent);
+    }
+
+  </style>
+</head>
+
+<body>
+
+<!-- Corner logo (visible after slide 1) — bekamak stili: img tag, fixed -->
+<img id="corner-logo" src="assets/logo.png" alt="">
+
+<!-- Section tag -->
+<div id="section-tag">
+  <span class="section-num">00</span> · GİRİŞ
+</div>
+
+<!-- Slide counter -->
+<div id="slide-counter">
+  <span class="current">01</span> / 29
+</div>
+
+<!-- Nav indicator -->
+<div id="nav-indicator"></div>
+
+<div id="deck">
+
+  <!-- ===================================================== -->
+  <!-- SLAYT 1: KAPAK                                         -->
+  <!-- ===================================================== -->
+  <section class="slide active" id="slide-kapak" data-section="00" data-section-name="GİRİŞ">
+    <img src="assets/logo.png" class="kapak-logo" alt="">
+    <div class="kapak-inner">
+      <div class="kapak-sub">PCB Tersine Mühendislik · 1812 / 2250172</div>
+      <div class="kapak-line"></div>
+      <div class="kapak-product">X-Reverse PCB</div>
+      <div class="kapak-version">1. DÖNEM SUNUMU</div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- SLAYT 2: PROBLEM                                       -->
+  <!-- ===================================================== -->
+  <section class="slide" id="slide-problem" data-section="00" data-section-name="GİRİŞ">
+    <div class="problem-label">PROBLEM</div>
+    <div class="problem-headline">Bugünün PCB tersine mühendisliği:</div>
+    <div class="problem-headline-big">Uzun, <span>yıkıcı</span>, dışa bağımlı.</div>
+    <div class="problem-content">
+      <div class="problem-items">
+        <div class="problem-item">
+          <div class="num">6-8</div>
+          <div class="title">HAFTA SÜRE</div>
+          <div class="desc">6 katmanlı bir PCB için bile geleneksel manuel/yarı-otomatik yöntemler 3 mühendisle 6-8 hafta sürer. Katmanlar arası hizalama hatası kart başına %30+ yeniden iş yaratır.</div>
+        </div>
+        <div class="problem-item">
+          <div class="num">YIKICI</div>
+          <div class="title">DE-LAYERING</div>
+          <div class="desc">MOKO, Highleap, Net Elektronik gibi rakipler katmanları sıcak hava + lehim sökme ile fiziksel olarak ayırır. Orijinal PCB kullanılamaz hale gelir; her analiz tek seferlik.</div>
+        </div>
+        <div class="problem-item">
+          <div class="num">300M$</div>
+          <div class="title">İTHALATA BAĞIMLILIK</div>
+          <div class="desc">Türkiye 2023'te 160M$ PCB ithal etti, 9.9M$ ihraç. Savunma sanayisi (HAVELSAN MİLGEM, ASELSAN) sürekli milliletirme arıyor — tahribatsız tersine mühendislik kritik ihtiyaç.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- SLAYT 3: ÇÖZÜM VİZYONU                                 -->
+  <!-- ===================================================== -->
+  <section class="slide intro-scene" id="slide-cozum" data-section="00" data-section-name="GİRİŞ">
+    <video class="cozum-bg-video" autoplay loop muted playsinline preload="auto">
+      <source src="assets/videos/cozum_bg.mp4" type="video/mp4">
+    </video>
+    <div class="intro-shell">
+      <div class="intro-header">
+        <div class="intro-badge"><span class="slash">/</span>ÇÖZÜMÜMÜZ</div>
+        <img src="assets/logo.png" class="intro-logo-spin" alt="">
+      </div>
+      <div class="intro-text">
+        <span class="accent">Micro-CT</span> ile PCB'nin iç katmanlarını tahribatsız görüntüleyip, 6-aşamalı bir <span class="accent">otonom pipeline</span> ile <b style="color:var(--black)">dijital ikizini</b> çıkarıyoruz. Köşe tespit, perspektif düzeltme, katman izole, via tespit, Z↔X kalibrasyonu ve 4-connectivity bağlantı analizi — tek bir akışta.
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- SLAYT 4: NİHAİ HEDEF (4 ürün)                          -->
+  <!-- ===================================================== -->
+  <section class="slide goal-slide" data-section="01" data-section-name="PIPELINE BAKIŞ">
+    <div class="roadmap-header">
+      <div class="scene-label">NİHAİ HEDEF</div>
+      <div class="scene-label-sub">Pipeline'ın 4 ürünü</div>
+    </div>
+    <div class="goal-quad">
+      <div class="goal-card">
+        <div class="goal-icon">01</div>
+        <div class="goal-content">
+          <div class="goal-title">MÜKEMMEL BINARY KATMANLAR</div>
+          <div class="goal-desc">Simülasyon kalitesinde, misalignment düzeltilmiş, gürültüsüz N binary PNG. 4-connectivity bağlantı analizinin temeli.</div>
+        </div>
+      </div>
+      <div class="goal-card">
+        <div class="goal-icon">02</div>
+        <div class="goal-content">
+          <div class="goal-title">VIA KOORDİNAT HARİTASI</div>
+          <div class="goal-desc">Tüm vialar için (cx, cy, w, h, conf) listesi — JSON. Mikron hassasiyetinde, YOLOv8/v11 dual-model tarafından üretildi.</div>
+        </div>
+      </div>
+      <div class="goal-card">
+        <div class="goal-icon">03</div>
+        <div class="goal-content">
+          <div class="goal-title">KATMAN İNDEKSLERİ</div>
+          <div class="goal-desc">N+1 dilim (top, internal-1..internal-k, signal, dielektrik, bottom). Her via'nın hangi katmanlara değdiği X-slice analizinden gelir.</div>
+        </div>
+      </div>
+      <div class="goal-card">
+        <div class="goal-icon">04</div>
+        <div class="goal-content">
+          <div class="goal-title">BAĞLANTI HARİTASI</div>
+          <div class="goal-desc">ONAYLI / PLANE / AÇIK DEVRE durumları. Via → katmandaki yollar → bağlanan diğer vialar. Elektriksel topoloji.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- SLAYT 5: PIPELINE AKIŞI (büyük diyagram)               -->
+  <!-- ===================================================== -->
+  <section class="slide pipeline-slide" data-section="01" data-section-name="PIPELINE BAKIŞ">
+    <div class="roadmap-header">
+      <div class="scene-label">1. DÖNEM OLUŞTURULAN PIPELINE</div>
+      <div class="scene-label-sub">Ham Micro-CT görüntüsünden Dijital İkize</div>
+    </div>
+    <div class="pipeline-flow">
+      <div class="pipeline-box">
+        <div class="pipeline-num">01</div>
+        <div class="pipeline-title">DİELEKTRİK</div>
+        <div class="pipeline-desc">N+1 dilim + dielektrik tespiti</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box">
+        <div class="pipeline-num">02</div>
+        <div class="pipeline-title">KÖŞE + PT</div>
+        <div class="pipeline-desc">Dielektrik katmandan 4-köşe</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box">
+        <div class="pipeline-num">03</div>
+        <div class="pipeline-title">VIA TESPİT</div>
+        <div class="pipeline-desc">(cx, cy) haritası</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box kritik-box">
+        <div class="pipeline-num">04</div>
+        <div class="pipeline-title">MISALIGNMENT</div>
+        <div class="pipeline-desc">Z katmanları arası hizalama</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box final-box">
+        <div class="pipeline-num">05</div>
+        <div class="pipeline-title">BAĞLANTI</div>
+        <div class="pipeline-desc">4-connectivity haritası</div>
+      </div>
+    </div>
+
+    <!-- Devam eden çalışma — Kalibrasyon Z↔X (pipeline'ın altında, ayrı) -->
+    <div class="pipeline-ongoing">
+      <div class="pipeline-ongoing-label">DEVAM EDEN ÇALIŞMA</div>
+      <div class="pipeline-box">
+        <div class="pipeline-num">+</div>
+        <div class="pipeline-title">KALİBRASYON Z↔X</div>
+        <div class="pipeline-desc">2D Z-map ↔ 3D X-slice köprüsü — pipeline'a entegre edilmek üzere geliştirilmekte.</div>
+      </div>
+    </div>
+
+    <div class="pipeline-legend">
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot"></div> Statik analiz aşaması</div>
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot kritik"></div> Misalignment (kritik)</div>
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot final"></div> Nihai çıktı: dijital ikiz</div>
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot ongoing"></div> Devam eden çalışma</div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- AŞAMA 1: DİELEKTRİK KATMAN TESPİT — Önce dielektrik bulunur              -->
+  <!-- ===================================================================== -->
+
+  <!-- SLAYT 6: A1 HEDEF (Dielektrik Katman) -->
+  <section class="slide stage-slide katman-hedef-slide" data-section="02" data-section-name="AŞAMA 01 — DİELEKTRİK KATMAN">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 01 / 06</div>
+        <div class="stage-title">DİELEKTRİK KATMAN <span class="accent">TESPİTİ</span></div>
+      </div>
+      <div class="stage-mode hedef">HEDEF</div>
+    </div>
+    <div class="hedef-body">
+      <div class="hedef-text">
+        <div class="hedef-quote">
+          <span class="accent">Dielektrik katman</span> — viaların en net göründüğü dilim.
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Bizim uydurduğumuz terim.</span> Vialar dik silindirler; üst görünümde sadece bu katmanda <b>temiz dairesel kontur</b> olarak çıkıyorlar.
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Pipeline'ın temeli.</span> Köşe tespit + via tespit + kalibrasyon — hepsi bu tek dilime yaslanıyor.
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Sinyal değil, plane.</span> Dielektrik bakır yolu olmayan ara katmandır — gri tonlama burada minimum kompleksite gösterir.
+        </div>
+      </div>
+      <div class="katman-concept-card">
+        <img src="DATA/_a1_visuals/gri_gucu_graph.png" alt="Dilime bağlı gri gücünün değişimi">
+        <div class="katman-concept-caption">Dilime bağlı <span class="accent">gri gücünün değişimi</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 7: A1 DİELEKTRİK KATMAN (DISPLAY pure 1070) -->
+  <section class="slide stage-slide dielektrik-slide" data-section="02" data-section-name="AŞAMA 01 — DİELEKTRİK KATMAN">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 01 / 06</div>
+        <div class="stage-title">DİELEKTRİK <span class="accent">KATMAN</span></div>
+      </div>
+      <div class="stage-mode hedef">ÖRNEK</div>
+    </div>
+    <div class="dielektrik-body">
+      <img src="DATA/_a1_visuals/display_pure_1100.png" alt="DISPLAY PURE_Z 1100">
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- AŞAMA 2: KÖŞE TESPİT + PERSPECTIVE TRANSFORM (3 SLAYT)                 -->
+  <!-- — Aşama 1'deki dielektrik katmandan 4-köşe çıkarılır                   -->
+  <!-- ===================================================================== -->
+
+  <!-- SLAYT 10: A2 HEDEF (Köşe+PT) -->
+  <section class="slide stage-slide kose-pt-hedef-slide" data-section="03" data-section-name="AŞAMA 02 — KÖŞE + PT">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 02 / 06</div>
+        <div class="stage-title">KÖŞE TESPİT + <span class="accent">PERSPECTIVE TRANSFORM</span></div>
+      </div>
+      <div class="stage-mode hedef">HEDEF</div>
+    </div>
+    <div class="hedef-body">
+      <div class="hedef-text">
+        <div class="hedef-quote">
+          "Aşama 1'den gelen <span class="accent">dielektrik katman</span> üzerinden 4-köşe bulup tüm yığını <span class="accent">düz dikdörtgene</span> warp et."
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Neden dielektrik?</span> Dielektrik katmanda PCB konturu en net çıkıyor. Ham 251 dilim arasından bu katmanı seçmek (Aşama 1) köşe tespitinin çözünürlüğünü kat kat artırıyor — gürültüsüz, tek bir görüntü üzerinden çalışıyoruz.
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Neden warp şart?</span> Sonraki tüm adımlar koordinat-sabit varsayım yapıyor. Via tespit, kalibrasyon, bağlantı analizi — hepsi piksel (x, y) uzayında çalışıyor. Görüntü yamuk gelirse hiçbiri tutmaz.
+        </div>
+      </div>
+      <!-- Sağ taraf: veri akış şeması -->
+      <div class="kose-pt-schema">
+        <div class="schema-stage in">
+          <div class="schema-tag">GİRDİ</div>
+          <div class="schema-title">Aşama 1 Çıktısı</div>
+          <div class="schema-meta">
+            <b>1 ×</b> dielektrik dilim<br>
+            <span class="schema-sub">(M1'in seçtiği tek görsel)</span>
+          </div>
+        </div>
+
+        <div class="schema-flow">
+          <div class="schema-arrow">▼</div>
+          <div class="schema-arrow-label">find_pcb_corners</div>
+        </div>
+
+        <div class="schema-stage mid">
+          <div class="schema-tag">İŞLEM</div>
+          <div class="schema-title">4 Köşe + H Matrix</div>
+          <ul class="schema-steps">
+            <li>Otsu threshold</li>
+            <li>Morph close (k=H/30)</li>
+            <li>findContours → approxPolyDP</li>
+            <li><b>4 köşe</b> (x,y) · LU RU RD LD</li>
+            <li><b>3×3 H</b> = getPerspectiveTransform</li>
+          </ul>
+        </div>
+
+        <div class="schema-flow">
+          <div class="schema-arrow">▼</div>
+          <div class="schema-arrow-label">aynı <b>H</b> matrix · 251 dilim</div>
+        </div>
+
+        <div class="schema-stage out">
+          <div class="schema-tag">ÇIKTI</div>
+          <div class="schema-title">Batch Warp</div>
+          <div class="schema-meta">
+            <b>251 ×</b> warpPerspective(slice, H)<br>
+            <span class="schema-sub">→ 251 warped PNG · sabit dikdörtgen</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 11: A2 DENEDİKLERİMİZ (Köşe+PT) -->
+  <section class="slide stage-slide" data-section="03" data-section-name="AŞAMA 02 — KÖŞE + PT">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 02 / 06</div>
+        <div class="stage-title">DENEDİKLERİMİZ</div>
+      </div>
+      <div class="stage-mode denedikler">9 YÖNTEM AİLESİ</div>
+    </div>
+    <div class="denedikler-body">
+      <table class="denedikler-table">
+        <thead>
+          <tr>
+            <th style="width: 28%">YÖNTEM</th>
+            <th style="width: 28%">KAYNAK</th>
+            <th style="width: 12%">DURUM</th>
+            <th>NOTU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Klasik contour + approxPolyDP</td>
+            <td>FAZ 1, FAZ 5, FAZ 3/Cember2</td>
+            <td><span class="tag partial">KISMI</span></td>
+            <td>Resize 1000×1000, threshold 50. Çoğu PCB'de iyi, eğri kenarda zayıf.</td>
+          </tr>
+          <tr class="abandoned">
+            <td>Daire/Hough Circles (17 versiyon!)</td>
+            <td>FAZ 3/Outline/Cember1 (cember.py → Cember33.py)</td>
+            <td><span class="tag fail">TERK</span></td>
+            <td>PCB dikdörtgen, daire arıyorduk — yanlış paradigma.</td>
+          </tr>
+          <tr class="abandoned">
+            <td>FFT high-pass (4 versiyon)</td>
+            <td>FAZ 3/Outline/FFTtespit*.py</td>
+            <td><span class="tag fail">TERK</span></td>
+            <td>Yüksek frekans gürültü PCB kenarıyla karışıyor. Docx: "pek iyi değil".</td>
+          </tr>
+          <tr>
+            <td>3D STL projection</td>
+            <td>FAZ 3/Outline/3dSTL.py</td>
+            <td><span class="tag partial">DENEY</span></td>
+            <td>Üçgen mesh 30° normal açı eşiği. Sınırlı kullanım.</td>
+          </tr>
+          <tr class="winner">
+            <td>DexiNed (PyTorch deep edge)</td>
+            <td>FAZ 3/Outline/DexiNed/ (10_model.pth, 135MB)</td>
+            <td><span class="tag winner">BAŞARILI</span></td>
+            <td>Multi-scale CNN, 640×640. Docx'te "en iyi sonuç".</td>
+          </tr>
+          <tr>
+            <td>HED (OpenCV DNN + Caffe)</td>
+            <td>FAZ 3/Outline/Hed/hed_pretrained_bsds.caffemodel</td>
+            <td><span class="tag partial">İYİ</span></td>
+            <td>57MB pretrained, hızlı ama DexiNed kadar temiz değil.</td>
+          </tr>
+          <tr>
+            <td>RCF (sklearn RandomForest)</td>
+            <td>FAZ 3/Outline/RCF/Rcf2.py</td>
+            <td><span class="tag partial">KISMI</span></td>
+            <td>Sobel+Laplacian+RFE feature seçimi. NOT torch — klasik ML.</td>
+          </tr>
+          <tr class="abandoned">
+            <td>ViT (timm vit_base_patch16_224)</td>
+            <td>FAZ 3/Outline/ViT/vit2.py</td>
+            <td><span class="tag fail">TERK</span></td>
+            <td>ImageNet ViT outline için zayıf, attention rollout temiz değil.</td>
+          </tr>
+          <tr class="winner">
+            <td>rancas3 (Canny + Harris + SavGol + ConvHull)</td>
+            <td>FAZ 3/Outline/Duzleme/rancas3.py</td>
+            <td><span class="tag winner">BAŞARILI</span></td>
+            <td>4-köşe otomatik tespit + perspective warp. Klasik ama olgun.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SLAYT 12: A2 OTOMATİK TESPİT — DISPLAY (3s + 10s loop) -->
+  <section class="slide stage-slide auto-detect-slide" data-section="03" data-section-name="AŞAMA 02 — KÖŞE + PT">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 02 / 06</div>
+        <div class="stage-title">OTOMATİK TESPİT — <span class="accent">DISPLAY</span></div>
+      </div>
+      <div class="stage-mode son">ÇIKTI</div>
+    </div>
+    <div class="ad-loop">
+      <!-- State A: 3s büyük ana görsel -->
+      <div class="ad-state-a">
+        <img src="DATA/_a2_visuals/a2_stage1_otomatik_DISPLAY.png" alt="DISPLAY otomatik tespit özet">
+      </div>
+      <!-- State B: 10s süreç grid'i (3+2 yerleşim) -->
+      <div class="ad-state-b">
+        <div class="proc-grid">
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/DISPLAY/result_90_91.png" alt="M1 dielektrik">
+            <div class="proc-label"><span class="step-num">01</span>M1 <span class="accent">DİELEKTRİK</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/DISPLAY/_debug_binary.png" alt="Otsu binary">
+            <div class="proc-label"><span class="step-num">02</span>OTSU <span class="accent">THRESHOLD</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/DISPLAY/_debug_closed.png" alt="Morfolojik close">
+            <div class="proc-label"><span class="step-num">03</span>MORPH <span class="accent">CLOSE</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/DISPLAY/corners_overlay.png" alt="4 köşe">
+            <div class="proc-label"><span class="step-num">04</span>4 <span class="accent">KÖŞE</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/DISPLAY/warped.png" alt="Warped PCB">
+            <div class="proc-label"><span class="step-num">05</span>WARPED <span class="accent">PCB</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ad-loop-badge">AUTO LOOP · 3s + 10s</div>
+    </div>
+  </section>
+
+  <!-- SLAYT 13: A2 OTOMATİK TESPİT — RAM (3s + 10s loop) -->
+  <section class="slide stage-slide auto-detect-slide" data-section="03" data-section-name="AŞAMA 02 — KÖŞE + PT">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 02 / 06</div>
+        <div class="stage-title">OTOMATİK TESPİT — <span class="accent">RAM</span></div>
+      </div>
+      <div class="stage-mode son">ÇIKTI</div>
+    </div>
+    <div class="ad-loop">
+      <!-- State A: 3s büyük ana görsel -->
+      <div class="ad-state-a">
+        <img src="DATA/_a2_visuals/a2_stage1_otomatik_RAM.png" alt="RAM otomatik tespit özet">
+      </div>
+      <!-- State B: 10s süreç grid'i (3+2 yerleşim) -->
+      <div class="ad-state-b">
+        <div class="proc-grid">
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/RAM/result_79_193.png" alt="M1 dielektrik">
+            <div class="proc-label"><span class="step-num">01</span>M1 <span class="accent">DİELEKTRİK</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/RAM/_debug_binary.png" alt="Otsu binary">
+            <div class="proc-label"><span class="step-num">02</span>OTSU <span class="accent">THRESHOLD</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/RAM/_debug_closed.png" alt="Morfolojik close">
+            <div class="proc-label"><span class="step-num">03</span>MORPH <span class="accent">CLOSE</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/RAM/corners_overlay.png" alt="4 köşe">
+            <div class="proc-label"><span class="step-num">04</span>4 <span class="accent">KÖŞE</span></div>
+          </div>
+          <div class="proc-cell">
+            <img src="DATA/_m1_rancas_output/RAM/warped.png" alt="Warped PCB">
+            <div class="proc-label"><span class="step-num">05</span>WARPED <span class="accent">PCB</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ad-loop-badge">AUTO LOOP · 3s + 10s</div>
+    </div>
+  </section>
+
+  <!-- SLAYT 14: A2 MANUEL HUD FALLBACK -->
+  <section class="slide stage-slide manuel-hud-slide" data-section="03" data-section-name="AŞAMA 02 — KÖŞE + PT">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 02 / 06</div>
+        <div class="stage-title">OTOMATİK BAŞARISIZSA — <span class="accent">MANUEL HUD</span></div>
+      </div>
+      <div class="stage-mode denedikler">FALLBACK</div>
+    </div>
+    <div class="hud-image-wrap">
+      <img src="DATA/_a2_visuals/a2_stage2_manuel_DISPLAY.png" alt="perspective_picker manuel seçim ekranı">
+    </div>
+  </section>
+
+  <!-- SLAYT 15: A2 SON NOKTA (Köşe+PT) -->
+  <section class="slide stage-slide kose-pt-son-slide" data-section="03" data-section-name="AŞAMA 02 — KÖŞE + PT">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 02 / 06</div>
+        <div class="stage-title">SON <span class="accent">NOKTA</span></div>
+      </div>
+      <div class="stage-mode son">ÇÖZÜM</div>
+    </div>
+    <div class="son-body">
+      <div class="son-content">
+        <div class="son-title">Pipeline · <span class="accent">M1 + find_pcb_corners + Warp</span></div>
+        <ul class="son-features">
+          <li><b>① M1 DielectricDetector:</b> Canny edge density → <code>1/(complexity+ε)</code> skor → <code>scipy.find_peaks</code> → en yüksek 2 katmanın 50/50 blend</li>
+          <li><b>② find_pcb_corners (custom):</b> Otsu threshold → morph close (k=H/30) → border temizliği → <code>findContours(EXTERNAL)</code> → <code>approxPolyDP</code> eps taraması (0.02 … 0.10)</li>
+          <li><b>③ warp_by_four_points:</b> <code>cv2.getPerspectiveTransform</code> + <code>cv2.warpPerspective</code> — sabit dikdörtgen, max(top/bottom, left/right)</li>
+          <li><b>④ Fallback (auto reddedilirse):</b> <span class="accent">perspective_picker HUD</span> — kullanıcı 4 köşeye tıklar, <code>point_cache.json</code> yazılır</li>
+          <li><b>Çıktı:</b> warped PCB (Aşama 3'e hazır) + <code>corners.json</code> (4 köşe + 3×3 H matrix)</li>
+        </ul>
+        <div class="son-stats">
+          <div class="son-stat">
+            <div class="stat-num">&lt;0.2s</div>
+            <div class="stat-label">Köşe tespit süresi (tek dilim)</div>
+          </div>
+          <div class="son-stat">
+            <div class="stat-num">2/2</div>
+            <div class="stat-label">DISPLAY + RAM otomatik başarı</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px">
+        <div class="warped-card">
+          <img src="DATA/_m1_rancas_output/DISPLAY/warped.png" alt="DISPLAY warped">
+          <div class="warped-label">DISPLAY · <span class="accent">2270 × 1478</span> px</div>
+        </div>
+        <div class="warped-card">
+          <img src="DATA/_m1_rancas_output/RAM/warped.png" alt="RAM warped">
+          <div class="warped-label">RAM · <span class="accent">2279 × 992</span> px</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- AŞAMA 3: VIA TESPİT (3 SLAYT)                                          -->
+  <!-- ===================================================================== -->
+
+  <!-- SLAYT 13: A3 HEDEF -->
+  <section class="slide stage-slide via-hedef-slide" data-section="04" data-section-name="AŞAMA 03 — VIA">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 03 / 06</div>
+        <div class="stage-title">VIA TESPİTİ <span class="accent">(Dielektrikte)</span></div>
+      </div>
+      <div class="stage-mode hedef">HEDEF</div>
+    </div>
+    <div class="hedef-body">
+      <div class="hedef-text">
+        <div class="hedef-quote">
+          "Dielektrik katmanda <span class="accent">tüm viaların kesin (cx, cy)</span> koordinat haritası + boyut + güven skoru."
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Neden dielektrikte?</span> Vialar üst görünümde dik silindirler. Sadece dielektrik katman onları temiz dairesel kontur olarak gösterir — diğer katmanlarda bakır yollarla iç içe geçmiş halde.
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Çıktı:</span> Her via için <span class="accent">indeks + (cx, cy) + boyut + sınıf</span> içeren JSON. DISPLAY 1131 via, RAM 769 via tespit edildi.
+        </div>
+      </div>
+      <!-- Sağ panel: üstte indeks haritası, altta JSON örneği -->
+      <div class="via-hedef-right">
+        <div class="via-map-card">
+          <img src="DATA/_a3_visuals/via_index_sample.png" alt="Indexli via haritası">
+          <div class="via-map-caption">VIA INDEX MAP</div>
+        </div>
+        <div class="via-json-card">
+          <div class="json-header">JSON · detection_report.json — örnek</div>
+<pre class="json-body">"600": {
+  "position": [1327, 492],   <span class="json-comment">// bbox top-left</span>
+  "size":     [7, 6],         <span class="json-comment">// w × h</span>
+  "type":     1               <span class="json-comment">// 0=th  1=via</span>
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 14: A3 DENEDİKLERİMİZ -->
+  <section class="slide stage-slide via-denedikler-slide" data-section="04" data-section-name="AŞAMA 03 — VIA">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 03 / 06</div>
+        <div class="stage-title">DENEDİKLERİMİZ</div>
+      </div>
+      <div class="stage-mode denedikler">6 YÖNTEM</div>
+    </div>
+    <div class="denedikler-body">
+      <table class="denedikler-table">
+        <thead>
+          <tr>
+            <th style="width: 26%">YÖNTEM</th>
+            <th style="width: 30%">KAYNAK</th>
+            <th style="width: 12%">DURUM</th>
+            <th>NOTU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Threshold + Contour Moments</td>
+            <td>FAZ 1/white_fiields.py (`WhiteFieldDetector`)</td>
+            <td><span class="tag partial">BASE</span></td>
+            <td>Binary 200 + cv2.findContours + M10/M00, M01/M00. 1117 via — ama yanlış pozitifler dahil.</td>
+          </tr>
+          <tr>
+            <td>Connected Components + Stats</td>
+            <td>FAZ 3/HisterikThresholdMisa/ViaTespit/RamVia.py</td>
+            <td><span class="tag partial">İYİ</span></td>
+            <td>cv2.connectedComponentsWithStats(connectivity=4). Min area filtresi.</td>
+          </tr>
+          <tr class="abandoned">
+            <td>Hough Circles</td>
+            <td>FAZ 1/circle_test/circle.py</td>
+            <td><span class="tag fail">TERK</span></td>
+            <td>HoughCircles parametre hassasiyeti çok yüksek, generalize etmiyor.</td>
+          </tr>
+          <tr class="winner">
+            <td>YOLOv8 grid tiling (Z-axis)</td>
+            <td>FAZ 5/M2/z_axis_final_model.pt</td>
+            <td><span class="tag winner">FİNAL</span></td>
+            <td>3×5 grid, conf=0.25, imgsz=640. Roboflow ile etiketli. NMS sonrası temiz.</td>
+          </tr>
+          <tr class="winner">
+            <td>YOLOv11 sliding slice (X-axis)</td>
+            <td>FAZ 5/M5/x_axis_final_model.pt</td>
+            <td><span class="tag winner">FİNAL</span></td>
+            <td>5+4 dilim overlapping, IoU 0.20 NMS. Yan görünüm via tespiti — Z+X dual.</td>
+          </tr>
+          <tr>
+            <td>Pixel-level binary classification</td>
+            <td>FAZ 4/FT-Transformer + ResMLP</td>
+            <td><span class="tag partial">YAN</span></td>
+            <td>Per-pixel feature → 0/1. Via tespitten çok katman segmentasyonu için kullanıldı.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top: 30px; padding: 20px; background: var(--accent-soft); border-left: 4px solid var(--accent); font-size: 16px; color: var(--gray-700);">
+        <b style="color: var(--accent-dark)">YAKLAŞIM EVRİMİ:</b> Klasik threshold + moments (~1100 via ama yanlış pozitif var) → YOLOv8 (Roboflow etiketli dataset, deep learning) → <b>Z+X dual YOLO mimarisi</b> (vianın hem üst hem yan görünümünü doğrular).
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 17: A3 DATASET + 3 KART TESPİT -->
+  <section class="slide stage-slide via-dataset-slide" data-section="04" data-section-name="AŞAMA 03 — VIA">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 03 / 06</div>
+        <div class="stage-title">DATASET + <span class="accent">3 KART TESPİT</span></div>
+      </div>
+      <div class="stage-mode son">ÇIKTI</div>
+    </div>
+
+    <!-- Üst: eğitilen dataset boyutu -->
+    <div class="via-dataset-top">
+      <div class="via-dataset-card">
+        <div class="via-dataset-label">EĞİTİLEN <span class="accent">DATASET</span></div>
+        <img src="DATA/_via_output/dataset%20values.png" alt="Eğitilen Dataset — TRAIN/VALID/TEST">
+      </div>
+    </div>
+
+    <!-- Alt: 3 detection map yan yana (RPI5, DISPLAY, RAM) -->
+    <div class="via-dataset-bottom">
+      <div class="via-det-card">
+        <div class="via-img-wrap">
+          <img src="DATA/_via_output/RASPBERRY_detection_map.jpeg" alt="Raspberry Pi 5">
+        </div>
+        <div class="via-det-label">RASPBERRY PI 5<span class="count">968</span></div>
+        <div class="via-det-badge">★ HİÇ EĞİTİM DATASI OLMADAN</div>
+      </div>
+      <div class="via-det-card">
+        <div class="via-img-wrap">
+          <img src="DATA/_via_output/DISPLAY/detection_map.png" alt="DISPLAY detection">
+        </div>
+        <div class="via-det-label">DISPLAY<span class="count">1131</span></div>
+      </div>
+      <div class="via-det-card">
+        <div class="via-img-wrap">
+          <img src="DATA/_via_output/RAM/detection_map.png" alt="RAM detection">
+        </div>
+        <div class="via-det-label">RAM<span class="count">769</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 18: A3 SON NOKTA -->
+  <section class="slide stage-slide via-son-slide" data-section="04" data-section-name="AŞAMA 03 — VIA">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 03 / 06</div>
+        <div class="stage-title">SON <span class="accent">NOKTA</span></div>
+      </div>
+      <div class="stage-mode son">ÇÖZÜM</div>
+    </div>
+    <div class="son-body">
+      <div class="son-content">
+        <div class="son-title">Tek <span class="accent">YOLOv11</span> modeli, 3 farklı PCB</div>
+        <ul class="son-features">
+          <li><b>YOLOv11 Z-axis:</b> Dielektrik üst görünümde via tespiti — grid tiling (3×5), conf 0.25, imgsz 640.</li>
+          <li><b>Roboflow ile etiketli</b> dataset · TRAIN 195 / VALID 19 / TEST 9 görsel (sadece ALTERNATIF kart üzerinde).</li>
+          <li><b>Mikron hassasiyeti:</b> Tespit edilen kutuların merkez (cx, cy) hesabı ile alt-piksel doğruluk.</li>
+          <li><b>JSON çıktı:</b> Her via için (position, size, type, confidence) — sonraki aşamalarda kullanılacak temel veri.</li>
+          <li><b>Generalize ediyor:</b> Eğitimde görmediği RPI 5'te bile <span class="accent">968 via</span> tespit etti.</li>
+        </ul>
+        <div class="son-stats">
+          <div class="son-stat">
+            <div class="stat-num">%100</div>
+            <div class="stat-label">Doğruluk · 3/3 kart başarılı</div>
+          </div>
+          <div class="son-stat">
+            <div class="stat-num">1 model</div>
+            <div class="stat-label">YOLOv11 · z_axis_final_model.pt</div>
+          </div>
+        </div>
+      </div>
+      <!-- Sağ panel: model metrikleri tablosu -->
+      <div class="metrics-panel">
+        <div class="metrics-header">MODEL METRİKLERİ <span class="metrics-sub">/ test split · 9 görsel · 579 instance</span></div>
+        <table class="metrics-table">
+          <thead>
+            <tr>
+              <th>METRİK</th>
+              <th>TH</th>
+              <th>VIA</th>
+              <th>GENEL</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Precision</td>
+              <td>99.1%</td>
+              <td><b>100.0%</b></td>
+              <td class="overall">99.55%</td>
+            </tr>
+            <tr>
+              <td>Recall</td>
+              <td><b>100.0%</b></td>
+              <td>99.6%</td>
+              <td class="overall">99.82%</td>
+            </tr>
+            <tr>
+              <td>mAP @ 0.5</td>
+              <td>99.5%</td>
+              <td>99.5%</td>
+              <td class="overall">99.50%</td>
+            </tr>
+            <tr>
+              <td>mAP @ 0.5-0.95</td>
+              <td>94.6%</td>
+              <td>75.9%</td>
+              <td class="overall">85.25%</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="metrics-footer">Test seti üzerinde eğitilmemiş 579 nesne · IoU 0.6 NMS · conf 0.001</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- AŞAMA 4: MISALIGNMENT ★ (3 SLAYT) — Kritik aşama                       -->
+  <!-- ===================================================================== -->
+
+  <!-- SLAYT 16: A4 HEDEF -->
+  <section class="slide stage-slide misalignment-hedef-slide" data-section="05" data-section-name="AŞAMA 04 — MISALIGNMENT ★">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 04 / 06 ★</div>
+        <div class="stage-title">MISALIGNMENT + <span class="accent">BINARY ÇEVİRİM</span></div>
+      </div>
+      <div class="stage-mode hedef">HEDEF</div>
+    </div>
+    <div class="hedef-body">
+      <div class="hedef-text">
+        <div class="hedef-quote">
+          "Her Z katmanını <span class="accent">simülasyon kalitesinde binary</span>'e çevirmek."
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Neden binary'e ihtiyaç var?</span> Bağlantı analizi (Aşama 6) ancak temiz binary'de doğru çalışır. Gri tonlamada 4-connectivity yayılım gürültüden saçılır.
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Sorun zinciri:</span> Threshold denedik → tutturamadık → sebep <b>misalignment</b> imiş (katmanlar arası grid pozisyonu kayıyor) → misalignment'ı dijital olarak düzeltirsek temiz binary çıkıyor → bu işin otonom hâli = <b>pixel-level ML pipeline</b>.
+        </div>
+        <!-- Sol altta tam denklem kutusu (eski sağ tarafdaydı, soldaki metnin aşağısına alındı) -->
+        <div class="formula-box">
+          <div class="formula-eq-row">
+            <span class="formula-eq"><i>WP</i> = { <i>x</i> ∈ <i>S</i> &nbsp;|&nbsp; <i>x</i> &gt; <i>T</i> }</span>
+            <span class="eq-num">(1)</span>
+          </div>
+          <div class="formula-eq-row">
+            <span class="formula-eq"><i>AWV</i> = <span class="frac big"><span class="num">1</span><span class="den">|<i>WP</i>|</span></span> Σ<sub><i>x∈S</i></sub> <i>x</i></span>
+            <span class="eq-num">(2)</span>
+          </div>
+          <div class="formula-text">
+            <b>WP</b>: beyaz piksellerin kümesi · <b>S</b>: kesit içindeki pikseller · <b>T</b>: eşik değer · <b>AWV</b>: ortalama beyaz değeri
+          </div>
+        </div>
+      </div>
+
+      <!-- Sağ panel: slice görseli boylu boyunca -->
+      <div class="misalignment-right">
+        <div class="slice-image-card full">
+          <img src="DATA/_a4_visuals/slice_40_49.png" alt="Slice 40 ve 49 — Equation Output">
+          <div class="slice-caption">Fig. — Slice 40 ve 49 üzerinde <span class="accent">white-pixel</span> yanıtı</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 17: A4 DENEDİKLERİMİZ -->
+  <section class="slide stage-slide a4-denedikler-slide" data-section="05" data-section-name="AŞAMA 04 — MISALIGNMENT ★">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 04 / 06 ★</div>
+        <div class="stage-title">3 KATMAN — <span class="accent">EN UZUN HİKAYE</span></div>
+      </div>
+      <div class="stage-mode denedikler">25+ YÖNTEM</div>
+    </div>
+
+    <div class="a4-method-grid">
+      <!-- 1. THRESHOLD -->
+      <div class="a4-method-box">
+        <div class="a4-method-title">① THRESHOLD <span class="count">(8)</span></div>
+        <ul class="a4-method-list">
+          <li>Otsu · Adaptive Gaussian</li>
+          <li>K-Means k=2 hysteresis</li>
+          <li>Multi-section 3 · Multi-section 4</li>
+          <li>Bölgesel adaptif</li>
+          <li>CLAHE + Adaptive + Morph Open <b class="accent">★ olgun</b></li>
+          <li>Binarymix hybrid</li>
+        </ul>
+        <div class="a4-method-note fail">Sonuç: doğrudan binary <b>yetmedi</b> — gerçek problem misalignment.</div>
+      </div>
+      <div class="a4-method-arrow">▶</div>
+      <div class="a4-method-img">
+        <img src="DATA/_a4_visuals/threshold_eq.png" alt="Threshold equation">
+      </div>
+
+      <!-- 2. MISALIGNMENT -->
+      <div class="a4-method-box">
+        <div class="a4-method-title">② MISALIGNMENT <span class="count">(9)</span></div>
+        <ul class="a4-method-list">
+          <li>Perspective transform · CLAHE</li>
+          <li>Flatfield correction (Gaussian k=151)</li>
+          <li>Retinex SSR (σ=80)</li>
+          <li>Homomorphic Butterworth HPF</li>
+          <li>Histogram matching · GMM (BIC k=2)</li>
+          <li>Pixel-wise optimum <b class="accent">★ FAZ 2</b> · Grid-wise optimum</li>
+        </ul>
+        <div class="a4-method-note">+ 3 histogram kontrast baseline (HE / CLAHE / BBHE)</div>
+      </div>
+      <div class="a4-method-arrow">▶</div>
+      <div class="a4-method-img">
+        <img src="DATA/_a4_visuals/misalignment_bg.png" alt="Background improvement">
+      </div>
+
+      <!-- 3. PIXEL-LEVEL ML -->
+      <div class="a4-method-box accent-box">
+        <div class="a4-method-title accent-dark">③ PIXEL-LEVEL ML <span class="count">(5)</span></div>
+        <ul class="a4-method-list">
+          <li>Keras Dense (UnetEgitim1-4)</li>
+          <li>TabularResMLP v1 (~50K param)</li>
+          <li>TabularResMLP v2 (~500K + DropPath)</li>
+          <li>FT-Transformer 5-fold <b class="accent-dark">★ FİNAL</b></li>
+          <li>RandomForest</li>
+        </ul>
+        <div class="a4-method-note success">FAZ 4 nihai modeli: 12 feature × her piksel × FT-Transformer = simülasyon kalitesinde binary.</div>
+      </div>
+      <div class="a4-method-arrow">▶</div>
+      <div class="a4-method-img">
+        <img src="DATA/_a4_visuals/ml_prediction.png" alt="ML prediction">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 21: A4 NASIL YAPTIK? — Pixel-wise için özel etiketleme aracı -->
+  <section class="slide stage-slide labeling-tool-slide" data-section="05" data-section-name="AŞAMA 04 — MISALIGNMENT ★">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 04 / 06 ★</div>
+        <div class="stage-title">NASIL <span class="accent">YAPTIK?</span></div>
+      </div>
+      <div class="stage-mode denedikler">ARAÇ</div>
+    </div>
+    <div class="labeling-tool-body">
+      <div class="labeling-image-card">
+        <img src="DATA/_a4_visuals/labeling_tool.png" alt="İnteraktif İşaretleme - Büyüteç Zorunlu">
+      </div>
+      <div class="labeling-caption">
+        <span class="accent">PIXEL-WISE PREDICTION</span> İÇİN ÖZEL ETİKETLEME PROGRAMI
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 22: A4 SON NOKTA -->
+  <section class="slide stage-slide a4-son-slide" data-section="05" data-section-name="AŞAMA 04 — MISALIGNMENT ★">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 04 / 06 ★</div>
+        <div class="stage-title">SON NOKTA — <span class="accent">FT-TRANSFORMER</span></div>
+      </div>
+      <div class="stage-mode son">ÇÖZÜM</div>
+    </div>
+    <div class="son-body">
+      <div class="son-content">
+        <div class="son-title">12 Feature × FT-Transformer × <span class="accent">5-Fold CV</span></div>
+        <ul class="son-features">
+          <li><b>12 piksel başına feature:</b> min / max / mean / median / std / skew / kurtosis / iqr / mod + grad_max (Sobel) + corr (3×3 komşu) + <span class="accent">kayma_rate</span> (özgün)</li>
+          <li><b>FT-Transformer mimarisi:</b> FeatureTokenizer + 8 Transformer block (d=192, 8-head) + CLS pool</li>
+          <li><b>5-fold StratifiedKFold</b> + AMP + Cosine annealing + best threshold search</li>
+        </ul>
+        <!-- Özgün feature: kayma_rate kutusu -->
+        <div class="kayma-rate-box">
+          <div class="kayma-rate-tag">★ ÖZGÜN FEATURE</div>
+          <div class="kayma-rate-title"><b>kayma_rate</b></div>
+          <div class="kayma-rate-flow">piksel zaman serisi |I − ref| <span class="arr">→</span> SavGol (w=31) <span class="arr">→</span> find_peaks <span class="arr">→</span> <b>ilk minimum = referansa en yakın an</b></div>
+        </div>
+        <div class="son-stats">
+          <div class="son-stat">
+            <div class="stat-num">0.967</div>
+            <div class="stat-label">OOF AUC</div>
+          </div>
+          <div class="son-stat">
+            <div class="stat-num">0.843</div>
+            <div class="stat-label">F1 @ best_thr 0.725</div>
+          </div>
+        </div>
+      </div>
+      <!-- Sağ panel: iki kart çıktısı — RAM ve DISPLAY için prediction probability map -->
+      <div class="a4-son-right">
+        <div class="prediction-card">
+          <img src="DATA/_a4_visuals/ml_prediction_RAM.png" alt="RAM prediction probability">
+          <div class="prediction-label">RAM · <span class="accent">layer 1</span></div>
+        </div>
+        <div class="prediction-card">
+          <img src="DATA/_a4_visuals/ml_prediction_DISPLAY.png" alt="DISPLAY prediction probability">
+          <div class="prediction-label">DISPLAY · <span class="accent">layer 6</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 23: A4 LİTERATÜRE KATKIMIZ — IEEE yayın + reject/resubmit -->
+  <section class="slide stage-slide literature-slide" data-section="05" data-section-name="AŞAMA 04 — MISALIGNMENT ★">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 04 / 06 ★</div>
+        <div class="stage-title">LİTERATÜRE <span class="accent">KATKIMIZ</span></div>
+      </div>
+      <div class="stage-mode son">YAYIN</div>
+    </div>
+    <div class="literature-body">
+      <!-- Paper title screenshot -->
+      <div class="literature-card paper-card">
+        <div class="literature-tag">SUBMITTED PAPER</div>
+        <img src="DATA/_a4_visuals/paper_title.png" alt="Paper başlığı">
+        <div class="literature-note">IEEE Trans. Instr. Meas. · misalignment + pixel-wise optimum algorithm</div>
+      </div>
+      <!-- Reject and resubmit email screenshot -->
+      <div class="literature-card mail-card">
+        <div class="literature-tag">EDITOR DECISION</div>
+        <img src="DATA/_a4_visuals/reject_resubmit_mail.png" alt="Reject and resubmit mail">
+        <div class="literature-note"><span class="accent">Reject &amp; Resubmit</span> — revize sürecinde, FT-Transformer ile genişletildi</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- AŞAMA 5: BAĞLANTI ANALİZİ (3 SLAYT) — FINAL ÜRÜN                       -->
+  <!-- ===================================================================== -->
+
+  <!-- SLAYT 19: A5 HEDEF -->
+  <section class="slide stage-slide baglanti-hedef-slide" data-section="06" data-section-name="AŞAMA 05 — BAĞLANTI">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 05 / 06</div>
+        <div class="stage-title">BAĞLANTI ANALİZİ <span class="accent">— FİNAL ÜRÜN</span></div>
+      </div>
+      <div class="stage-mode hedef">HEDEF</div>
+    </div>
+    <div class="hedef-body">
+      <div class="hedef-text">
+        <div class="hedef-quote">
+          "Via + Binary + <span class="accent">4-Connectivity</span> = elektriksel bağlantı haritası."
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Bağlantı analizi 3 verinin kesişimidir:</span>
+        </div>
+        <div class="baglanti-info-box">
+          <div><b>① X-slice vertical structure</b> (Aşama 4'ten — vianın hangi katmanlara değdiği)</div>
+          <div><b>② Binary katmanlar</b> (Aşama 5'ten — temiz pixel-level binary)</div>
+          <div><b>③ 4-conn yayılım</b> (her katmanda via merkezinden başlayarak)</div>
+        </div>
+        <div class="hedef-why">
+          <span class="strong">Çıktı durumları:</span>
+        </div>
+        <div class="baglanti-statuses">
+          <div class="status-row"><span class="status-arrow">→</span> <b class="status-onayli">ONAYLI</b> · Via bu katmana bağlı, yol çıkıyor</div>
+          <div class="status-row"><span class="status-arrow">→</span> <b class="status-plane">PLANE</b> · Via dolgu / ground plane içinde</div>
+          <div class="status-row"><span class="status-arrow">→</span> <b class="status-acik">BAGLI DEGIL</b> · Via geçiyor ama bağlanmıyor</div>
+        </div>
+      </div>
+      <!-- Sağ panel: 4-connectivity tool görseli -->
+      <div class="baglanti-tool-card">
+        <div class="baglanti-tool-tag">4-CONNECTIVITY <span class="accent">DENEME ARACI</span></div>
+        <img src="DATA/_a5_visuals/connectivity_tool.png" alt="4-connectivity binary tool">
+        <div class="baglanti-tool-caption">Binary görsel üzerinde via merkezinden 4-conn yayılımı interaktif test etmemizi sağlar.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 25: A5 DENEDİKLERİMİZ -->
+  <section class="slide stage-slide via-denedikler-slide" data-section="06" data-section-name="AŞAMA 05 — BAĞLANTI">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 05 / 06</div>
+        <div class="stage-title">DENEDİKLERİMİZ</div>
+      </div>
+      <div class="stage-mode denedikler">5 YÖNTEM</div>
+    </div>
+    <div class="denedikler-body">
+      <table class="denedikler-table">
+        <thead>
+          <tr>
+            <th style="width: 26%">YÖNTEM</th>
+            <th style="width: 30%">KAYNAK</th>
+            <th style="width: 14%">DURUM</th>
+            <th>NOTU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>FloodFill 4-conn (2D)</td>
+            <td>FAZ 1/find_way.py (`find_via_way`)</td>
+            <td><span class="tag partial">BASE</span></td>
+            <td>cv2.floodFill, sadece tek katman. İlk prototip.</td>
+          </tr>
+          <tr>
+            <td>Skeleton + DBSCAN 3D</td>
+            <td>FAZ 3/YolBulma/Yol/son.py (`InkSpreadPCB3DTracker`)</td>
+            <td><span class="tag">DENEY</span></td>
+            <td>skimage.skeletonize + DBSCAN eps=15 inter-layer matching.</td>
+          </tr>
+          <tr>
+            <td>U-Net sliding window (hibrit)</td>
+            <td>FAZ 5/M11/Modul_11_yol_tespiti.py</td>
+            <td><span class="tag partial">İYİ</span></td>
+            <td>1024×1024 + 128px overlap, U-Net (ResNet-101) yollar + YOLO vialar.</td>
+          </tr>
+          <tr>
+            <td>BFS 26-connectivity 3D</td>
+            <td>CLEAN/hud_clean/x_hud/path_tracer.py</td>
+            <td><span class="tag partial">YAN</span></td>
+            <td>Per-slice skeleton + 26-komşu yayılım.</td>
+          </tr>
+          <tr class="winner">
+            <td>M9 Dashboard + M10 Signal Matcher</td>
+            <td>FAZ 5/M9 + M10 (kalibrasyon JSON okur)</td>
+            <td><span class="tag winner">FİNAL</span></td>
+            <td>3 verinin kesişimi: Z-map + Z katmanlar grid + X-axis panoramik. CLAHE + Bilateral + Otsu + bridge testi.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+        <div style="padding: 18px; background: var(--accent-soft); border-left: 4px solid var(--accent);">
+          <div style="font-family: var(--font-display); font-size: 18px; color: var(--accent-dark); letter-spacing: 0.1em; margin-bottom: 6px;">① KALİBRASYON</div>
+          <div style="font-size: 13px; color: var(--gray-700); line-height: 1.5;">Aşama 4'ten gelen JSON: her via için target_frame_index + predicted X koordinatı.</div>
+        </div>
+        <div style="padding: 18px; background: var(--accent-soft); border-left: 4px solid var(--accent);">
+          <div style="font-family: var(--font-display); font-size: 18px; color: var(--accent-dark); letter-spacing: 0.1em; margin-bottom: 6px;">② BINARY KATMANLAR</div>
+          <div style="font-size: 13px; color: var(--gray-700); line-height: 1.5;">Aşama 5'ten gelen N adet temiz pixel-level binary PNG.</div>
+        </div>
+        <div style="padding: 18px; background: var(--accent-soft); border-left: 4px solid var(--accent);">
+          <div style="font-family: var(--font-display); font-size: 18px; color: var(--accent-dark); letter-spacing: 0.1em; margin-bottom: 6px;">③ 4-CONN YAYILIM</div>
+          <div style="font-size: 13px; color: var(--gray-700); line-height: 1.5;">Her katmanda via merkezinden başlayarak floodfill — bağlanan yollar, diğer via'lar.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 26: A5 4-CONNECTIVITY VIA TAKİBİ — via #631 → 6 katman -->
+  <section class="slide stage-slide via-trace-slide" data-section="06" data-section-name="AŞAMA 05 — BAĞLANTI">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 05 / 06</div>
+        <div class="stage-title">4-CONNECTIVITY <span class="accent">VIA TAKİBİ</span></div>
+      </div>
+      <div class="stage-mode son">DEMO</div>
+    </div>
+    <div class="via-trace-body">
+      <!-- Sol: via #631 JSON kutusu -->
+      <div class="via-id-card">
+        <div class="via-id-tag">VIA <span class="accent">#631</span> · DISPLAY</div>
+        <div class="via-id-meta">en yakın via (1345, 823)'e</div>
+        <pre class="via-id-json">{
+  "631": {
+    "position": [1329, 822],
+    "type":     1,
+    "size":     [7, 7]
+  }
+}</pre>
+        <div class="via-id-summary">
+          <div class="row"><b>Merkez:</b> (1332.5, 825.5)</div>
+          <div class="row"><b>Sınıf:</b> via (type=1)</div>
+          <div class="row"><b>Boyut:</b> 7 × 7 px</div>
+        </div>
+      </div>
+
+      <!-- Orta: sola işaret eden ok -->
+      <div class="via-trace-arrow">
+        <div class="arrow-glyph">◀</div>
+        <div class="arrow-label">bu sinyal <span class="accent">6 katmana</span> taşındı</div>
+      </div>
+
+      <!-- Sağ: 2x3 kolaj — 6 katman -->
+      <div class="via-trace-collage">
+        <div class="collage-cell">
+          <img src="DATA/_a5_visuals/kolaj_zoom/layer_1-top_layer-signal.png" alt="L1 top">
+          <div class="collage-label"><span class="lyr-num">L1</span> TOP · signal</div>
+        </div>
+        <div class="collage-cell">
+          <img src="DATA/_a5_visuals/kolaj_zoom/layer_2-internal_plane-gnd_or_vcc.png" alt="L2 plane">
+          <div class="collage-label"><span class="lyr-num">L2</span> internal · GND/VCC</div>
+        </div>
+        <div class="collage-cell">
+          <img src="DATA/_a5_visuals/kolaj_zoom/layer_3-signal_layer_1-signal.png" alt="L3 signal">
+          <div class="collage-label"><span class="lyr-num">L3</span> signal-1</div>
+        </div>
+        <div class="collage-cell">
+          <img src="DATA/_a5_visuals/kolaj_zoom/layer_4-signal_layer_2-signal.png" alt="L4 signal">
+          <div class="collage-label"><span class="lyr-num">L4</span> signal-2</div>
+        </div>
+        <div class="collage-cell">
+          <img src="DATA/_a5_visuals/kolaj_zoom/layer_5-internal_plane_2-vcc_or_gnd.png" alt="L5 plane">
+          <div class="collage-label"><span class="lyr-num">L5</span> internal · VCC/GND</div>
+        </div>
+        <div class="collage-cell">
+          <img src="DATA/_a5_visuals/kolaj_zoom/layer_6-bottom_layer-signal.png" alt="L6 bottom">
+          <div class="collage-label"><span class="lyr-num">L6</span> BOTTOM · signal</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- AŞAMA 6: KALİBRASYON Z↔X (1 SLAYT) — DEVAM EDEN ÇALIŞMA                -->
+  <!-- ===================================================================== -->
+
+  <!-- SLAYT 26: A6 KALİBRASYON SETUP — Dataset + araç -->
+  <section class="slide stage-slide kalib-setup-slide" data-section="07" data-section-name="AŞAMA 06 — KALİBRASYON (DEVAM EDEN)">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 06 / 06 — DEVAM EDEN ÇALIŞMA</div>
+        <div class="stage-title">KALİBRASYON <span class="accent">DENEME ÇALIŞMASI</span></div>
+      </div>
+      <div class="stage-mode hedef">SETUP</div>
+    </div>
+    <div class="kalib-setup-body">
+      <div class="kalib-setup-card top">
+        <div class="kalib-setup-tag">EĞİTİLEN <span class="accent">DATASET</span></div>
+        <img src="DATA/_a6_visuals/kalib_dataset.png" alt="Kalibrasyon eğitilen dataset boyutu">
+      </div>
+      <div class="kalib-setup-card bot">
+        <div class="kalib-setup-tag">KALİBRASYON <span class="accent">DENEME ARACI</span></div>
+        <img src="DATA/_a6_visuals/kalib_tool.png" alt="Kalibrasyon deneme aracı">
+      </div>
+    </div>
+  </section>
+
+  <!-- SLAYT 27: A6 KALİBRASYON — Non-linear özet (tek slayt) -->
+  <section class="slide stage-slide kalibrasyon-summary-slide" data-section="07" data-section-name="AŞAMA 06 — KALİBRASYON (DEVAM EDEN)">
+    <div class="stage-header">
+      <div class="stage-header-left">
+        <div class="stage-marker">AŞAMA 06 / 06 — DEVAM EDEN ÇALIŞMA</div>
+        <div class="stage-title">KALİBRASYON <span class="accent">Z↔X KÖPRÜSÜ</span></div>
+      </div>
+      <div class="stage-mode denedikler">NON-LINEAR</div>
+    </div>
+
+    <div class="kal-body">
+      <!-- Üst — problem cümlesi -->
+      <div class="kal-quote">
+        "Bir via Z-map'te (cx, cy) konumunda — <span class="accent">X-kesit görüntüsü hangi frame?</span>"
+      </div>
+
+      <!-- Orta — Teori vs Pratik iki kart -->
+      <div class="kal-compare">
+        <div class="kal-card teori">
+          <div class="kal-card-tag">TEORİ</div>
+          <div class="kal-eq">frame = <i>a</i> · <i>x</i> + <i>b</i></div>
+          <div class="kal-card-text">
+            2 referans nokta yeter — tek lineer denklem tüm görüntüyü temsil etmeli.
+          </div>
+          <div class="kal-card-result fail">
+            ❌ <b>tutturulamadı</b> · ±30-50 px hata
+          </div>
+        </div>
+
+        <div class="kal-arrow-mid">≠</div>
+
+        <div class="kal-card pratik">
+          <div class="kal-card-tag">PRATİK</div>
+          <div class="kal-eq">frame = <i>f</i>(<i>x</i>) <span class="poly">[poly deg 1-2]</span></div>
+          <div class="kal-card-text">
+            Perspective transform deformasyon ekler — sol kenardaki via ile sağ kenardaki <b>aynı denklemde tutmaz</b>.
+          </div>
+          <div class="kal-card-result success">
+            ✓ <b>polinom uydurma ŞART</b> · &lt;15 px hata
+          </div>
+        </div>
+      </div>
+
+      <!-- Alt — devam eden çözüm özeti -->
+      <div class="kal-solution">
+        <div class="kal-sol-header">▼ DEVAM EDEN ÇÖZÜM · <span class="accent">M7 HybridViaCalibrator</span></div>
+        <div class="kal-sol-grid">
+          <div class="kal-sol-item"><b>Polynomial deg 1-2</b> — eğri PCB'de pozisyon bağımlı katsayı</div>
+          <div class="kal-sol-item"><b>Auto-Snap</b> — kullanıcı yakın tıkla, sistem merkeze çek</div>
+          <div class="kal-sol-item"><b>AI semi-auto</b> — YOLO conf &gt; 0.80 otomatik eşleşme</div>
+          <div class="kal-sol-item"><b>Dynamic Drift</b> — 0.80 × eski + 0.20 × yeni hata</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SLAYT 28: GELDİĞİMİZ NOKTA — Pipeline yeniden gösterimi                -->
+  <!-- ===================================================================== -->
+  <section class="slide pipeline-slide" data-section="08" data-section-name="SONUÇ">
+    <div class="roadmap-header">
+      <div class="scene-label">GELDİĞİMİZ NOKTA</div>
+      <div class="scene-label-sub">Ham Micro-CT görüntüsünden Dijital İkize</div>
+    </div>
+    <div class="pipeline-flow">
+      <div class="pipeline-box">
+        <div class="pipeline-num">01</div>
+        <div class="pipeline-title">DİELEKTRİK</div>
+        <div class="pipeline-desc">N+1 dilim + dielektrik tespiti</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box">
+        <div class="pipeline-num">02</div>
+        <div class="pipeline-title">KÖŞE + PT</div>
+        <div class="pipeline-desc">Dielektrik katmandan 4-köşe</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box">
+        <div class="pipeline-num">03</div>
+        <div class="pipeline-title">VIA TESPİT</div>
+        <div class="pipeline-desc">(cx, cy) haritası</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box kritik-box">
+        <div class="pipeline-num">04</div>
+        <div class="pipeline-title">MISALIGNMENT</div>
+        <div class="pipeline-desc">Z katmanları arası hizalama</div>
+      </div>
+      <div class="pipeline-arrow">▶</div>
+      <div class="pipeline-box final-box">
+        <div class="pipeline-num">05</div>
+        <div class="pipeline-title">BAĞLANTI</div>
+        <div class="pipeline-desc">4-connectivity haritası</div>
+      </div>
+    </div>
+
+    <!-- Devam eden çalışma — Kalibrasyon Z↔X (pipeline'ın altında, ayrı) -->
+    <div class="pipeline-ongoing">
+      <div class="pipeline-ongoing-label">DEVAM EDEN ÇALIŞMA</div>
+      <div class="pipeline-box">
+        <div class="pipeline-num">+</div>
+        <div class="pipeline-title">KALİBRASYON Z↔X</div>
+        <div class="pipeline-desc">2D Z-map ↔ 3D X-slice köprüsü — pipeline'a entegre edilmek üzere geliştirilmekte.</div>
+      </div>
+    </div>
+
+    <div class="pipeline-legend">
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot"></div> Statik analiz aşaması</div>
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot kritik"></div> Misalignment (kritik)</div>
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot final"></div> Nihai çıktı: dijital ikiz</div>
+      <div class="pipeline-legend-item"><div class="pipeline-legend-dot ongoing"></div> Devam eden çalışma</div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SLAYT 29: TEŞEKKÜR + SONRAKİ ADIMLAR                                  -->
+  <!-- ===================================================================== -->
+  <section class="slide closing-slide" data-section="08" data-section-name="SONUÇ">
+    <div class="closing-thanks">TEŞEKKÜRLER</div>
+    <div class="closing-line"></div>
+    <div class="closing-subtitle">SORULAR · SONRAKİ ADIMLAR</div>
+    <div class="next-roadmap">
+      <div class="next-step">
+        <div class="when">YAKIN · 2026 Q2</div>
+        <div class="what">KiCAD EXPORT</div>
+        <div class="detail">Pipeline çıktısını doğrudan KiCad şematik + PCB dosyalarına çevir. Otomatik gerber üretimi.</div>
+      </div>
+      <div class="next-step">
+        <div class="when">ORTA · 2026 Q4</div>
+        <div class="what">MASADA GİRİŞİMİ · POC</div>
+        <div class="detail">MASADA girişimi ile POC çalışması — gerçek müşteri kartında pilot uygulama, ürün-pazar uyumu doğrulaması.</div>
+      </div>
+      <div class="next-step">
+        <div class="when">UZUN · 2028+</div>
+        <div class="what">ARKHE MARKASI</div>
+        <div class="detail">Tersine mühendislik + üretim. RAM, ekran kartı, anakart "Arkhe" logosuyla. İthalat bağımlılığını kır.</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const navIndicator = document.getElementById('nav-indicator');
+  const counterCurrent = document.querySelector('#slide-counter .current');
+  const counterTotal = document.querySelector('#slide-counter');
+  const sectionTag = document.getElementById('section-tag');
+  const cornerLogo = document.getElementById('corner-logo');
+
+  let currentIndex = 0;
+  const total = slides.length;
+
+  // Build dots
+  slides.forEach((slide, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    if (i === 0) dot.classList.add('active');
+    dot.addEventListener('click', () => goTo(i));
+    navIndicator.appendChild(dot);
+  });
+  const dots = navIndicator.querySelectorAll('.dot');
+
+  // Update counter total
+  counterTotal.innerHTML = `<span class="current">01</span> / ${String(total).padStart(2, '0')}`;
+  const refreshCurrent = () => {
+    counterTotal.innerHTML = `<span class="current">${String(currentIndex + 1).padStart(2, '0')}</span> / ${String(total).padStart(2, '0')}`;
+  };
+
+  function updateSectionTag() {
+    const active = slides[currentIndex];
+    const num = active.dataset.section || '00';
+    const name = active.dataset.sectionName || '';
+    sectionTag.innerHTML = `<span class="section-num">${num}</span> · ${name}`;
+  }
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= total || idx === currentIndex) return;
+    slides[currentIndex].classList.remove('active');
+    dots[currentIndex].classList.remove('active');
+    currentIndex = idx;
+    slides[currentIndex].classList.add('active');
+    dots[currentIndex].classList.add('active');
+    refreshCurrent();
+    updateSectionTag();
+
+    // Corner logo görünür: kapak hariç
+    if (currentIndex === 0) {
+      cornerLogo.classList.remove('visible');
+    } else {
+      cornerLogo.classList.add('visible');
+    }
+
+    // Auto-detect loop animasyonunu slayt aktif olduğunda baştan başlat
+    const adChildren = slides[currentIndex].querySelectorAll('.ad-state-a, .ad-state-b');
+    adChildren.forEach(el => {
+      el.style.animation = 'none';
+      // eslint-disable-next-line no-unused-expressions
+      el.offsetHeight; // reflow'u tetikle
+      el.style.animation = '';
+    });
+  }
+
+  // Keyboard nav
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      goTo(currentIndex + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      goTo(currentIndex - 1);
+    } else if (e.key === 'Home') {
+      goTo(0);
+    } else if (e.key === 'End') {
+      goTo(total - 1);
+    }
+  });
+
+  // Click/tap: sağ yarı = ileri, sol yarı = geri
+  document.addEventListener('click', (e) => {
+    // Dots veya UI butonu tıklamalarını yok say
+    if (e.target.classList.contains('dot') || e.target.closest('#nav-indicator')) return;
+    const w = window.innerWidth;
+    if (e.clientX > w * 0.5) {
+      goTo(currentIndex + 1);
+    } else {
+      goTo(currentIndex - 1);
+    }
+  });
+
+  // Wheel/swipe (basit, throttle yok)
+  let wheelLock = false;
+  document.addEventListener('wheel', (e) => {
+    if (wheelLock) return;
+    wheelLock = true;
+    setTimeout(() => wheelLock = false, 500);
+    if (e.deltaY > 30) goTo(currentIndex + 1);
+    else if (e.deltaY < -30) goTo(currentIndex - 1);
+  }, { passive: true });
+
+  // Init
+  updateSectionTag();
+</script>
+
+</body>
+</html>
